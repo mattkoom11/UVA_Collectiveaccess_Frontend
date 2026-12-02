@@ -10,11 +10,13 @@ import {
   LEFT_WALL_X,
   RIGHT_WALL_X,
   RUNWAY_WIDTH,
+  TABLEAU_TIERS,
+  TABLEAU_TIER_WIDTH,
   type HallLayout,
   type HallSegment,
 } from "@/lib/hallLayout";
 import { SEGMENT_PALETTES } from "@/lib/hallLighting";
-import SegmentBanner from "./SegmentBanner";
+import SegmentBanner, { HangingBanner } from "./SegmentBanner";
 
 const HALL_WIDTH = RIGHT_WALL_X - LEFT_WALL_X;
 const HALL_CENTER_X = (RIGHT_WALL_X + LEFT_WALL_X) / 2;
@@ -60,6 +62,34 @@ function SpotGrid({ fromZ, toZ }: { fromZ: number; toZ: number }) {
   );
 }
 
+// Decade banners hang lower and smaller than a wing's, under its ceiling banner.
+const DECADE_BANNER_Y = HALL_HEIGHT - 2.1;
+const DECADE_BANNER_SCALE = 0.6;
+const TABLEAU_CENTER_X = TABLEAU_TIERS.reduce((sum, t) => sum + t.x, 0) / TABLEAU_TIERS.length;
+
+// One platform strip: a box, its top surface, and optionally the lit lip on its aisle side.
+function Platform({ x, width, height, length, glossy, lip }: { x: number; width: number; height: number; length: number; glossy: boolean; lip: boolean }) {
+  return (
+    <group position={[x, 0, 0]}>
+      <mesh position={[0, height / 2, 0]}>
+        <boxGeometry args={[width, height, length]} />
+        <meshStandardMaterial color="#232326" roughness={0.6} metalness={0.1} />
+      </mesh>
+      <mesh position={[0, height + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width, length]} />
+        <meshStandardMaterial color="#6e6e73" {...(glossy ? GLOSSY_RUNWAY : MATTE)} />
+      </mesh>
+      {/* Lit edge along the aisle side, like the lip of a show runway. */}
+      {lip && (
+        <mesh position={[width / 2 - 0.02, height + 0.01, 0]}>
+          <boxGeometry args={[0.04, 0.02, length]} />
+          <meshBasicMaterial color="#c4c4c8" toneMapped={false} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 // One raised platform per segment. Each starts where the previous one ended,
 // so the runway runs continuously and steps up at the start of every era.
 function RunwaySteps({ layout, segments, glossy }: { layout: HallLayout; segments: HallSegment[]; glossy: boolean }) {
@@ -73,19 +103,22 @@ function RunwaySteps({ layout, segments, glossy }: { layout: HallLayout; segment
         const h = segment.platformHeight;
         return (
           <group key={segment.key} position={[0, 0, centerZ]}>
-            <mesh position={[0, h / 2, 0]}>
-              <boxGeometry args={[RUNWAY_WIDTH, h, length]} />
-              <meshStandardMaterial color="#232326" roughness={0.6} metalness={0.1} />
-            </mesh>
-            <mesh position={[0, h + 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[RUNWAY_WIDTH, length]} />
-              <meshStandardMaterial color="#6e6e73" {...(glossy ? GLOSSY_RUNWAY : MATTE)} />
-            </mesh>
-            {/* Lit edge along the aisle side, like the lip of a show runway. */}
-            <mesh position={[RUNWAY_WIDTH / 2 - 0.02, h + 0.01, 0]}>
-              <boxGeometry args={[0.04, 0.02, length]} />
-              <meshBasicMaterial color="#c4c4c8" toneMapped={false} />
-            </mesh>
+            {segment.wing?.tableau ? (
+              // A tableau wing's stage: one tier per rank, stepping up toward the wall.
+              TABLEAU_TIERS.map((tier, t) => (
+                <Platform
+                  key={t}
+                  x={tier.x}
+                  width={TABLEAU_TIER_WIDTH}
+                  height={h + tier.rise}
+                  length={length}
+                  glossy={glossy}
+                  lip={t === 0}
+                />
+              ))
+            ) : (
+              <Platform x={0} width={RUNWAY_WIDTH} height={h} length={length} glossy={glossy} lip />
+            )}
           </group>
         );
       })}
@@ -123,6 +156,19 @@ export default function HallArchitecture({
             decay={2}
           />
           <SegmentBanner segment={segment} />
+          {segment.wing?.tableau?.map((group) => (
+            <HangingBanner
+              key={group.label}
+              art={{
+                title: group.label,
+                subtitle: `${group.count} ${group.count === 1 ? "garment" : "garments"}`,
+                color: SEGMENT_PALETTES[segment.key].banner,
+                titleSize: 170,
+              }}
+              position={[TABLEAU_CENTER_X, DECADE_BANNER_Y, group.zStart]}
+              scale={DECADE_BANNER_SCALE}
+            />
+          ))}
         </group>
       ))}
 

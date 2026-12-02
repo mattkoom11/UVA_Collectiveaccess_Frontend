@@ -9,7 +9,7 @@ import { getPreviewModelUrl } from "@/lib/museum";
 import { SEGMENT_PALETTES } from "@/lib/hallLighting";
 import { FittedModel } from "./FlagshipGarment";
 import LightPool from "./LightPool";
-import { useBannerTexture } from "./SegmentBanner";
+import { segmentBannerArt, useBannerTexture } from "./SegmentBanner";
 
 const CLICK_TOLERANCE_PX = 6;
 const FRAME = 0.16; // thickness of the frame around the opening
@@ -127,7 +127,7 @@ export function DirectoryLight({ arches }: { arches: Arch[] }) {
 export default function DirectoryArch({ arch, onSelect }: { arch: Arch; onSelect: (arch: Arch) => void }) {
   const { frame, gauze, rim } = useMemo(() => getGeometries(), []);
   const fade = useMemo(() => getFadeTexture(), []);
-  const banner = useBannerTexture(arch.segment);
+  const banner = useBannerTexture(segmentBannerArt(arch.segment));
   const [hovered, setHovered] = useState(false);
   const palette = SEGMENT_PALETTES[arch.key];
   const open = !arch.comingSoon;

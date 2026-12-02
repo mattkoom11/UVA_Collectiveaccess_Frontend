@@ -1,5 +1,5 @@
 import type { Garment } from "@/types/garment";
-import type { MuseumLayout, Wing } from "@/lib/museum";
+import { getGarmentYear, type MuseumLayout, type Wing } from "@/lib/museum";
 import type { SegmentKey } from "@/lib/hallLighting";
 
 // World units are meters. The visitor walks toward -z, down an aisle to the
@@ -54,6 +54,26 @@ const DIRECTORY_SPAN = (70 * Math.PI) / 180;
 const LANDING_INSET = 0.5;
 const LANDING_YAW = 0.3;
 
+// Crowded wings stand their flagships in tableau rows instead of single file:
+// grouped by decade, three abreast on tiers that step back and up toward the
+// far wall, each tier a little further along the hall than the one in front
+// so that, seen from the aisle, no garment hides another.
+export const TABLEAU_MIN_FLAGSHIPS = 7;
+export const TABLEAU_TIER_WIDTH = 1.5;
+export const TABLEAU_TIERS = [
+  { x: 0.9, dz: 0, rise: 0 },
+  { x: -0.6, dz: -1, rise: 0.35 },
+  { x: -2.1, dz: -2, rise: 0.7 },
+] as const;
+const TABLEAU_ROW_PITCH = 4;
+// Room before the first row, so a visitor arriving at the wing (or landing
+// from the directory) sees the first decade banner ahead, not overhead.
+const TABLEAU_LEAD = 5;
+const TABLEAU_GROUP_GAP = 2.5;
+const TABLEAU_TAIL = 2;
+// The inspection camera sits this far toward the aisle from a garment.
+const INSPECT_OFFSET_X = AISLE_MIN_X + 0.4;
+
 // wingIndexAt's answers outside the four wings.
 export const STAGE_INDEX = -2;
 export const LOBBY_INDEX = -1;
@@ -80,6 +100,14 @@ export interface HallStage {
   flagshipSlots: FlagshipSlot[];
 }
 
+/** One decade group of a tableau wing; its garments are the next `count` flagship slots. */
+export interface TableauGroup {
+  label: string;
+  count: number;
+  zStart: number;
+  zEnd: number;
+}
+
 export interface HallWing extends Wing {
   index: number;
   zStart: number;
@@ -89,6 +117,8 @@ export interface HallWing extends Wing {
   comingSoon: boolean;
   flagshipSlots: FlagshipSlot[];
   lightboxSlots: LightboxSlot[];
+  // Decade groups when the wing is crowded enough for tableau rows; null for single file.
+  tableau: TableauGroup[] | null;
 }
 
 export interface HallLayout {
@@ -119,42 +149,116 @@ const COLUMN_SLOTS: { wall: "left" | "right"; row: number }[] = [
   { wall: "left", row: 0 },
   { wall: "left", row: 1 },
 ];
+// Tableau tiers stand in front of the far wall, so a tableau wing's photos
+// all hang on the aisle wall.
+const AISLE_WALL_SLOTS: { wall: "left" | "right"; row: number }[] = [
+  { wall: "right", row: 0 },
+  { wall: "right", row: 1 },
+];
 
 function isEmpty(wing: Wing): boolean {
   return wing.flagships.length === 0 && wing.lightboxes.length === 0;
 }
 
-function wingLength(wing: Wing): number {
-  if (isEmpty(wing)) return EMPTY_WING_LENGTH;
-  const forFlagships = wing.flagships.length * FLAGSHIP_SPACING;
-  const columns = Math.ceil(wing.lightboxes.length / COLUMN_SLOTS.length);
-  const forLightboxes = columns * LIGHTBOX_SPACING + LIGHTBOX_MARGIN * 2;
-  return Math.max(MIN_WING_LENGTH, forFlagships, forLightboxes);
+function lightboxLength(count: number, slots: typeof COLUMN_SLOTS): number {
+  return Math.ceil(count / slots.length) * LIGHTBOX_SPACING + LIGHTBOX_MARGIN * 2;
+}
+
+function flagshipSlot(garment: Garment, position: Vec3): FlagshipSlot {
+  const [x, y, z] = position;
+  return {
+    garment,
+    position,
+    // Model fronts face +z; turn them halfway to the aisle (+x), so with the
+    // visitor's walking direction (-z) at 12:00 they face 4:30: angled
+    // toward the aisle and back toward the approaching visitor.
+    rotationY: Math.PI / 4,
+    inspect: {
+      position: [x + INSPECT_OFFSET_X, y + 1.25, z],
+      target: [x, y + FLAGSHIP_HEIGHT / 2, z],
+    },
+  };
 }
 
 function placeFlagships(flagships: Garment[], zStart: number, length: number, platformHeight: number): FlagshipSlot[] {
   const count = flagships.length;
-  return flagships.map((garment, i) => {
-    const z = zStart - ((i + 0.5) * length) / count;
-    return {
-      garment,
-      position: [0, platformHeight, z],
-      // Model fronts face +z; turn them halfway to the aisle (+x), so with the
-      // visitor's walking direction (-z) at 12:00 they face 4:30: angled
-      // toward the aisle and back toward the approaching visitor.
-      rotationY: Math.PI / 4,
-      inspect: {
-        position: [AISLE_MIN_X + 0.4, platformHeight + 1.25, z],
-        target: [0, platformHeight + FLAGSHIP_HEIGHT / 2, z],
-      },
-    };
-  });
+  return flagships.map((garment, i) => flagshipSlot(garment, [0, platformHeight, zStart - ((i + 0.5) * length) / count]));
 }
 
-function placeLightboxes(wing: Wing, zStart: number): LightboxSlot[] {
+const decadeLabel = (from: number, to: number) => (from === to ? `${from}s` : `${from}s–${to}s`);
+
+/**
+ * Splits a wing's flagships into chronological decade groups. Thin decades
+ * merge with the next until a group fills a tableau row, and a thin last
+ * group merges back, so no row stands half empty for want of a neighbour.
+ * Garments with no year form an "Undated" group at the end.
+ */
+export function decadeGroups(flagships: Garment[]): { label: string; garments: Garment[] }[] {
+  const byDecade = new Map<number, Garment[]>();
+  const undated: Garment[] = [];
+  for (const garment of flagships) {
+    const year = getGarmentYear(garment);
+    if (year === undefined) {
+      undated.push(garment);
+      continue;
+    }
+    const decade = Math.floor(year / 10) * 10;
+    byDecade.set(decade, [...(byDecade.get(decade) ?? []), garment]);
+  }
+
+  const row = TABLEAU_TIERS.length;
+  const groups: { from: number; to: number; garments: Garment[] }[] = [];
+  for (const decade of [...byDecade.keys()].sort((a, b) => a - b)) {
+    const last = groups[groups.length - 1];
+    if (last && last.garments.length < row) {
+      last.to = decade;
+      last.garments.push(...byDecade.get(decade)!);
+    } else {
+      groups.push({ from: decade, to: decade, garments: [...byDecade.get(decade)!] });
+    }
+  }
+  const tail = groups[groups.length - 1];
+  if (groups.length > 1 && tail.garments.length < row) {
+    groups.pop();
+    const previous = groups[groups.length - 1];
+    previous.to = tail.to;
+    previous.garments.push(...tail.garments);
+  }
+
+  const labelled = groups.map((g) => ({ label: decadeLabel(g.from, g.to), garments: g.garments }));
+  return undated.length ? [...labelled, { label: "Undated", garments: undated }] : labelled;
+}
+
+/** Tableau rows for a crowded wing, from zStart; returns the slots, the decade groups, and the length used. */
+function placeTableau(
+  flagships: Garment[],
+  zStart: number,
+  platformHeight: number,
+): { slots: FlagshipSlot[]; groups: TableauGroup[]; length: number } {
+  const slots: FlagshipSlot[] = [];
+  const groups: TableauGroup[] = [];
+  const deepest = Math.min(...TABLEAU_TIERS.map((t) => t.dz));
+  let z = zStart - TABLEAU_LEAD;
+  decadeGroups(flagships).forEach(({ label, garments }, g) => {
+    if (g > 0) z -= TABLEAU_GROUP_GAP;
+    const groupStart = z;
+    const rows = Math.ceil(garments.length / TABLEAU_TIERS.length);
+    garments.forEach((garment, i) => {
+      const tier = TABLEAU_TIERS[i % TABLEAU_TIERS.length];
+      const rowZ = groupStart - Math.floor(i / TABLEAU_TIERS.length) * TABLEAU_ROW_PITCH;
+      slots.push(flagshipSlot(garment, [tier.x, platformHeight + tier.rise, rowZ + tier.dz]));
+    });
+    z = groupStart - (rows - 1) * TABLEAU_ROW_PITCH + deepest;
+    // The group's span starts a little before its first row, where its banner hangs.
+    groups.push({ label, count: garments.length, zStart: groupStart + 1, zEnd: z });
+  });
+  return { slots, groups, length: zStart - z + TABLEAU_TAIL };
+}
+
+function placeLightboxes(wing: Wing, zStart: number, columnSlots: typeof COLUMN_SLOTS): LightboxSlot[] {
   return wing.lightboxes.map((garment, i) => {
-    const column = Math.floor(i / COLUMN_SLOTS.length);
-    const { wall, row } = COLUMN_SLOTS[i % COLUMN_SLOTS.length];
+    const column = Math.floor(i / columnSlots.length);
+    const { wall, row } = columnSlots[i % columnSlots.length];
     const z = zStart - LIGHTBOX_MARGIN - (column + 0.5) * LIGHTBOX_SPACING;
     const x = wall === "right" ? RIGHT_WALL_X - WALL_INSET : LEFT_WALL_X + WALL_INSET;
     return {
@@ -185,8 +289,16 @@ export function buildHallLayout(museum: MuseumLayout): HallLayout {
   let zStart = stage ? stage.zEnd - WING_GAP : 0;
   const firstStep = stage ? 1 : 0;
   const wings: HallWing[] = museum.wings.map((wing, index) => {
-    const length = wingLength(wing);
     const platformHeight = PLATFORM_BASE_HEIGHT + (index + firstStep) * PLATFORM_STEP;
+    const tableau = wing.flagships.length >= TABLEAU_MIN_FLAGSHIPS ? placeTableau(wing.flagships, zStart, platformHeight) : null;
+    const columnSlots = tableau ? AISLE_WALL_SLOTS : COLUMN_SLOTS;
+    const length = isEmpty(wing)
+      ? EMPTY_WING_LENGTH
+      : Math.max(
+          MIN_WING_LENGTH,
+          tableau ? tableau.length : wing.flagships.length * FLAGSHIP_SPACING,
+          lightboxLength(wing.lightboxes.length, columnSlots),
+        );
     const hallWing: HallWing = {
       ...wing,
       index,
@@ -194,8 +306,9 @@ export function buildHallLayout(museum: MuseumLayout): HallLayout {
       zEnd: zStart - length,
       platformHeight,
       comingSoon: isEmpty(wing),
-      flagshipSlots: placeFlagships(wing.flagships, zStart, length, platformHeight),
-      lightboxSlots: placeLightboxes(wing, zStart),
+      flagshipSlots: tableau ? tableau.slots : placeFlagships(wing.flagships, zStart, length, platformHeight),
+      lightboxSlots: placeLightboxes(wing, zStart, columnSlots),
+      tableau: tableau ? tableau.groups : null,
     };
     zStart = hallWing.zEnd - WING_GAP;
     return hallWing;

@@ -11,6 +11,7 @@ import {
   STAGE_INDEX,
   WING_GAP,
   ARCH_WIDTH,
+  TABLEAU_MIN_FLAGSHIPS,
   buildHallLayout,
   clampToBounds,
   directoryArches,
@@ -299,5 +300,93 @@ describe("directoryArches", () => {
       expect(segments[i].zStart - z).toBeLessThan(1);
       expect(Math.abs(arch.target.yaw)).toBeLessThan(Math.PI / 4);
     });
+  });
+});
+
+describe("tableau wings", () => {
+  // A crowded Pre-1920 wing shaped like the real one: a thin 19th century,
+  // one 1900s piece, and a cluster in the 1910s.
+  const years = [1879, 1885, 1890, 1895, 1905, 1910, 1910, 1913, 1913, 1915, 1915, 1915, 1915, 1920];
+  const crowded = layoutFor(years.map((y) => garment("pre-1920", "flagship", { yearApprox: y })));
+  const wing = crowded.wings[0];
+
+  it("switches only crowded wings to tableau rows", () => {
+    expect(wing.tableau).not.toBeNull();
+    const few = layoutFor([1, 2, 3].map(() => garment("pre-1920", "flagship", { yearApprox: 1900 })));
+    expect(few.wings[0].tableau).toBeNull();
+    const edge = layoutFor(
+      Array.from({ length: TABLEAU_MIN_FLAGSHIPS - 1 }, () => garment("pre-1920", "flagship", { yearApprox: 1900 })),
+    );
+    expect(edge.wings[0].tableau).toBeNull();
+  });
+
+  it("is far shorter than single file", () => {
+    const length = wing.zStart - wing.zEnd;
+    expect(length).toBeLessThan(years.length * 6 * 0.45);
+  });
+
+  it("groups garments by decade, merging thin decades so every group fills a row", () => {
+    const groups = wing.tableau!;
+    expect(groups.map((g) => g.label)).toEqual(["1870s–1890s", "1900s–1920s"]);
+    for (const g of groups) expect(g.count).toBeGreaterThanOrEqual(3);
+    expect(groups.reduce((n, g) => n + g.count, 0)).toBe(years.length);
+  });
+
+  it("puts undated garments in a last group of their own", () => {
+    const layout = layoutFor([
+      ...years.map((y) => garment("pre-1920", "flagship", { yearApprox: y })),
+      garment("pre-1920", "flagship"),
+    ]);
+    const groups = layout.wings[0].tableau!;
+    expect(groups[groups.length - 1].label).toBe("Undated");
+  });
+
+  it("keeps every garment inside its group, its wing, and clear of the aisle", () => {
+    const groups = wing.tableau!;
+    let seen = 0;
+    for (const g of groups) {
+      const slots = wing.flagshipSlots.slice(seen, seen + g.count);
+      seen += g.count;
+      for (const { position } of slots) {
+        expect(position[2]).toBeLessThanOrEqual(g.zStart);
+        expect(position[2]).toBeGreaterThanOrEqual(g.zEnd);
+        expect(position[2]).toBeLessThan(wing.zStart);
+        expect(position[2]).toBeGreaterThan(wing.zEnd);
+        expect(position[0] + 0.5).toBeLessThan(AISLE_MIN_X);
+        expect(position[0] - 0.5).toBeGreaterThan(LEFT_WALL_X);
+      }
+    }
+  });
+
+  it("steps the tiers up toward the wall and keeps garments apart", () => {
+    const slots = wing.flagshipSlots;
+    for (const a of slots) {
+      for (const b of slots) {
+        if (a === b) continue;
+        const d = Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]);
+        expect(d).toBeGreaterThan(1.4);
+        if (a.position[0] < b.position[0]) expect(a.position[1]).toBeGreaterThan(b.position[1]);
+      }
+    }
+  });
+
+  it("inspects each garment from the same distance as on the runway", () => {
+    for (const slot of wing.flagshipSlots) {
+      const [px, py, pz] = slot.inspect.position;
+      const [tx, ty, tz] = slot.inspect.target;
+      expect(Math.hypot(px - tx, py - ty, pz - tz)).toBeLessThan(3.5);
+      expect(tx).toBe(slot.position[0]);
+    }
+  });
+
+  it("hangs a tableau wing's photos on the aisle wall, where garments don't block them", () => {
+    const layout = layoutFor([
+      ...years.map((y) => garment("pre-1920", "flagship", { yearApprox: y })),
+      ...Array.from({ length: 6 }, () => garment("pre-1920", "photo")),
+    ]);
+    for (const slot of layout.wings[0].lightboxSlots) {
+      expect(slot.wall).toBe("right");
+      expect(slot.position[0]).toBeGreaterThan(RIGHT_WALL_X - 0.1);
+    }
   });
 });
