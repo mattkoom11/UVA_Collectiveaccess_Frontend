@@ -151,6 +151,7 @@ interface Garment {
 - The homepage is the museum's entrance: a walkable 3D hall (`components/museum/MuseumHall.tsx`) with a welcome panel that lifts away once the visitor enters or walks 1 m
 - One continuous runway: a **New Acquisitions** stage first (undated flagships — no era, no date — stand here until research dates them), then four era wings (Pre-1920 → 1980+), stepping up a level per segment
 - Era wings with nothing to show yet are 3 m "Coming soon" stubs
+- Lobby directory: a curve of lit arches to the visitor's left, one per segment in walking order (`directoryArches()` in `lib/hallLayout.ts`). Each shows its segment's first flagship against a scrim in the segment's light colour; clicking one washes the screen in that colour, moves the camera while covered, and lands the visitor just inside the segment. Empty wings are roped off. A "← Directory" button returns to the lobby. The start pose is turned left (`START_YAW`) so the arches and the runway are both in view
 - Flagships (CA `featured_on_runway` = yes + a loadable 3D file) stand frozen on the runway; click to orbit and zoom in place
 - Photo-only garments hang as lightboxes on the walls, loading as the visitor approaches
 - Lighting: a dark room, a light pool under every flagship, and a fill light, light color and hanging banner per segment (`lib/hallLighting.ts` palettes). A fixed pool of real spotlights follows the nearest garments, so lighting cost doesn't grow with the collection
@@ -206,6 +207,7 @@ interface Garment {
 | `LightPool` | Additive light pool on the runway under each flagship; the only per-garment lighting cost |
 | `SpotlightPool` / `useLightBudget` | A fixed number of always-mounted spotlights, re-assigned every 200 ms to the nearest flagships with a short cross-fade |
 | `FlagshipGarment` | A fitted GLB on the runway; swaps in the `full_detail` file while inspected |
+| `DirectoryArch` | One lobby-directory arch: frame, tinted scrim, preview scan (shares the runway file via `useGLTF`'s cache), banner. `DirectoryLight` is one fixed spotlight at the arc's center (every arch is equidistant from it), so lighting the directory costs one light regardless of arch count. Its rim line has raycasting off — three.js gives lines a 1 m hit tolerance, which stole clicks from neighbouring arches |
 | `Lightbox` | Backlit wall panel; photo loads by distance (needs CORS on the photo host) |
 | `HallControls` / `InspectControls` | Walking, and the fly-in / orbit / fly-back inspection |
 | `ArrivalShot` | The first-visit camera crane-down (`lib/arrivalShot.ts` path); disables `HallControls` while it runs |

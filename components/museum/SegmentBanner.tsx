@@ -55,8 +55,8 @@ async function drawBanner(segment: HallSegment): Promise<CanvasTexture> {
   return texture;
 }
 
-/** The numeral hung over the runway where a segment begins, facing the visitor walking in. */
-export default function SegmentBanner({ segment }: { segment: HallSegment }) {
+/** The segment's banner artwork, drawn once its fonts load; null until then. Also used by the lobby directory. */
+export function useBannerTexture(segment: HallSegment): CanvasTexture | null {
   const [texture, setTexture] = useState<CanvasTexture | null>(null);
 
   useEffect(() => {
@@ -72,6 +72,13 @@ export default function SegmentBanner({ segment }: { segment: HallSegment }) {
       drawn?.dispose();
     };
   }, [segment]);
+
+  return texture;
+}
+
+/** The numeral hung over the runway where a segment begins, facing the visitor walking in. */
+export default function SegmentBanner({ segment }: { segment: HallSegment }) {
+  const texture = useBannerTexture(segment);
 
   return (
     <group position={[0, HANG_Y, segment.zStart - 0.4]}>

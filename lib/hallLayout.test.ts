@@ -10,8 +10,10 @@ import {
   RIGHT_WALL_X,
   STAGE_INDEX,
   WING_GAP,
+  ARCH_WIDTH,
   buildHallLayout,
   clampToBounds,
+  directoryArches,
   fitToHeight,
   hallSegments,
   wingIndexAt,
@@ -150,7 +152,9 @@ describe("buildHallLayout", () => {
     expect(z).toBeGreaterThan(0);
     expect(z).toBeLessThanOrEqual(bounds.maxZ);
     expect(bounds.maxZ).toBeLessThan(ENTRANCE_DEPTH);
-    expect(start.yaw).toBe(0);
+    // Turned left toward the lobby directory, with the hall still in view.
+    expect(start.yaw).toBeGreaterThan(0);
+    expect(start.yaw).toBeLessThan(Math.PI / 2);
   });
 });
 
@@ -231,5 +235,69 @@ describe("fitToHeight", () => {
   it("leaves a flat model unscaled", () => {
     const box = { min: { x: 0, y: 1, z: 0 }, max: { x: 1, y: 1, z: 1 } };
     expect(fitToHeight(box, 2).scale).toBe(1);
+  });
+});
+
+describe("directoryArches", () => {
+  const full = layoutFor([
+    garment(undefined, "flagship"),
+    garment("pre-1920", "flagship"),
+    garment("pre-1920", "flagship"),
+    garment("1920-1950", "photo"),
+  ]);
+
+  it("gives one arch per runway segment, in walking order", () => {
+    expect(directoryArches(full).map((a) => a.key)).toEqual(["acquisitions", "pre-1920", "1920-1950", "1950-1980", "1980+"]);
+    expect(directoryArches(layoutFor([])).map((a) => a.key)).toEqual(["pre-1920", "1920-1950", "1950-1980", "1980+"]);
+  });
+
+  it("marks empty wings coming soon and previews each segment's first flagship", () => {
+    const arches = directoryArches(full);
+    expect(arches[1].comingSoon).toBe(false);
+    expect(arches[1].preview?.id).toBe(full.wings[0].flagshipSlots[0].garment.id);
+    expect(arches[2].comingSoon).toBe(false); // photos only
+    expect(arches[2].preview).toBeNull();
+    expect(arches[3].comingSoon).toBe(true);
+  });
+
+  it("stands every arch in the lobby, clear of the aisle and inside the walls", () => {
+    for (const layout of [full, layoutFor([])]) {
+      for (const arch of directoryArches(layout)) {
+        const [x, , z] = arch.position;
+        // The arch's two edges, along its face.
+        for (const side of [-1, 1]) {
+          const ex = x + side * (ARCH_WIDTH / 2 + 0.1) * Math.cos(arch.rotationY);
+          const ez = z - side * (ARCH_WIDTH / 2 + 0.1) * Math.sin(arch.rotationY);
+          expect(ex).toBeLessThan(AISLE_MIN_X);
+          expect(ex).toBeGreaterThan(LEFT_WALL_X);
+          expect(ez).toBeGreaterThan(0);
+          expect(ez).toBeLessThan(ENTRANCE_DEPTH);
+        }
+      }
+    }
+  });
+
+  it("turns every arch to face the visitor's start", () => {
+    for (const arch of directoryArches(full)) {
+      const [x, , z] = arch.position;
+      const [sx, , sz] = full.start.position;
+      const facing = [Math.sin(arch.rotationY), Math.cos(arch.rotationY)];
+      const toStart = [sx - x, sz - z];
+      const cos = (facing[0] * toStart[0] + facing[1] * toStart[1]) / Math.hypot(toStart[0], toStart[1]);
+      expect(cos).toBeGreaterThan(0.9);
+    }
+  });
+
+  it("lands the visitor in the aisle at the start of their segment, looking down the hall", () => {
+    const segments = hallSegments(full);
+    directoryArches(full).forEach((arch, i) => {
+      const [x, , z] = arch.target.position;
+      expect(clampToBounds(full, x, z)).toEqual([x, z]);
+      // The "you are here" label names the segment the arch promised.
+      const expected = segments[i].wing ? segments[i].wing!.index : STAGE_INDEX;
+      expect(wingIndexAt(full, z)).toBe(expected);
+      expect(segments[i].zStart - z).toBeLessThan(1);
+      expect(Math.abs(arch.target.yaw)).toBeLessThan(Math.PI / 4);
+    });
   });
 });

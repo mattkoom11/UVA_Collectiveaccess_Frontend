@@ -5,13 +5,14 @@ import type { SegmentKey } from "@/lib/hallLighting";
 // World units are meters. The visitor walks toward -z, down an aisle to the
 // right (+x) of a raised runway at x = 0. The runway starts at z = 0, with the
 // New Acquisitions stage if there is one, else Wing I; the space between
-// z = 0 and ENTRANCE_DEPTH is the entrance lobby.
+// z = 0 and ENTRANCE_DEPTH is the entrance lobby, where the directory's arches
+// stand on a curve to the visitor's left (see directoryArches).
 
 export type Vec3 = [number, number, number];
 
 export const EYE_HEIGHT = 1.6;
 export const HALL_HEIGHT = 6;
-export const ENTRANCE_DEPTH = 8;
+export const ENTRANCE_DEPTH = 10;
 export const RUNWAY_WIDTH = 2.4;
 export const AISLE_MIN_X = 1.9;
 export const AISLE_MAX_X = 6.1;
@@ -35,6 +36,23 @@ const LIGHTBOX_SPACING = 1.6;
 const LIGHTBOX_MARGIN = 1;
 const LIGHTBOX_ROW_Y = [1.55, 3.15];
 const WALL_INSET = 0.06;
+// The visitor starts turned this far left of straight down the hall, so the
+// directory and the runway's first stage are both in view.
+const START_YAW = 0.85;
+
+// The lobby directory: one arch per segment on an arc left of the aisle.
+// Radius, center and angles were chosen so every arch clears the aisle and
+// the walls (checked by the tests), about 6 m from the start.
+export const ARCH_WIDTH = 1.1;
+export const ARCH_HEIGHT = 3;
+export const DIRECTORY_CENTER: [number, number] = [2.5, 7.5]; // x, z
+const DIRECTORY_RADIUS = 5;
+const DIRECTORY_FROM = (170 * Math.PI) / 180; // -x is 180°, -z is 270°
+const DIRECTORY_SPAN = (70 * Math.PI) / 180;
+// Where a portal lands: in the aisle, just inside the segment, so the "you
+// are here" label names it (a gap still counts as the segment behind it).
+const LANDING_INSET = 0.5;
+const LANDING_YAW = 0.3;
 
 // wingIndexAt's answers outside the four wings.
 export const STAGE_INDEX = -2;
@@ -191,7 +209,7 @@ export function buildHallLayout(museum: MuseumLayout): HallLayout {
     wings,
     hallEndZ,
     bounds: { minX: AISLE_MIN_X, maxX: AISLE_MAX_X, minZ: hallEndZ + 1, maxZ: ENTRANCE_DEPTH - 1 },
-    start: { position: [(AISLE_MIN_X + AISLE_MAX_X) / 2, EYE_HEIGHT, ENTRANCE_DEPTH - 1.5], yaw: 0 },
+    start: { position: [(AISLE_MIN_X + AISLE_MAX_X) / 2, EYE_HEIGHT, ENTRANCE_DEPTH - 1.5], yaw: START_YAW },
   };
 }
 
@@ -207,6 +225,54 @@ export function hallSegments(layout: HallLayout): HallSegment[] {
   if (!layout.stage) return wings;
   const { zStart, zEnd, platformHeight, flagshipSlots } = layout.stage;
   return [{ key: "acquisitions", zStart, zEnd, platformHeight, flagshipSlots, wing: null }, ...wings];
+}
+
+export interface CameraTarget {
+  position: Vec3;
+  yaw: number;
+}
+
+export interface DirectoryArch {
+  key: SegmentKey;
+  // Floor-level center of the arch; its front (+z before rotation) faces the start.
+  position: Vec3;
+  rotationY: number;
+  comingSoon: boolean;
+  // The segment's first flagship, standing in the arch; null if it has none.
+  preview: Garment | null;
+  // Where stepping through this arch takes the visitor.
+  target: CameraTarget;
+  segment: HallSegment;
+}
+
+/**
+ * The lobby directory: an arch per runway segment, in walking order from left
+ * to right as seen from the start. Each one is a portal to the start of its
+ * segment, so no era is more than a click from the entrance.
+ */
+export function directoryArches(layout: HallLayout): DirectoryArch[] {
+  const segments = hallSegments(layout);
+  const [cx, cz] = DIRECTORY_CENTER;
+  const [sx, , sz] = layout.start.position;
+  const step = segments.length > 1 ? DIRECTORY_SPAN / (segments.length - 1) : 0;
+  const midX = (AISLE_MIN_X + AISLE_MAX_X) / 2;
+  return segments.map((segment, i) => {
+    // Seen from the start, increasing angle runs left to right.
+    const angle = DIRECTORY_FROM + (segments.length > 1 ? i * step : DIRECTORY_SPAN / 2);
+    const x = cx + DIRECTORY_RADIUS * Math.cos(angle);
+    const z = cz + DIRECTORY_RADIUS * Math.sin(angle);
+    const [, landZ] = clampToBounds(layout, midX, segment.zStart - LANDING_INSET);
+    return {
+      key: segment.key,
+      position: [x, 0, z],
+      // A front of +z turned by θ points along (sin θ, cos θ).
+      rotationY: Math.atan2(sx - x, sz - z),
+      comingSoon: segment.wing?.comingSoon ?? false,
+      preview: segment.flagshipSlots[0]?.garment ?? null,
+      target: { position: [midX, EYE_HEIGHT, landZ], yaw: LANDING_YAW },
+      segment,
+    };
+  });
 }
 
 /**

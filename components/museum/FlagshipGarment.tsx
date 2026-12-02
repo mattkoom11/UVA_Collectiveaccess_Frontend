@@ -11,7 +11,7 @@ import { getDetailModelUrl, getPreviewModelUrl } from "@/lib/museum";
 // Clicks that moved more than this many pixels were drags (looking around).
 const CLICK_TOLERANCE_PX = 6;
 
-function FittedModel({ url, onSettled }: { url: string; onSettled?: () => void }) {
+export function FittedModel({ url, onSettled }: { url: string; onSettled?: () => void }) {
   const { scene } = useGLTF(url);
   const model = useMemo(() => scene.clone(true), [scene]);
   const { scale, offset } = useMemo(() => fitToHeight(new Box3().setFromObject(model), FLAGSHIP_HEIGHT), [model]);

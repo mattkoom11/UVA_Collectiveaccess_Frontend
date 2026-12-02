@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Canvas, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { buildMuseumLayout, getPreviewModelUrl } from "@/lib/museum";
 import {
@@ -11,8 +11,11 @@ import {
   STAGE_INDEX,
   buildHallLayout,
   clampToBounds,
+  directoryArches,
   hallSegments,
   wingIndexAt,
+  type CameraTarget,
+  type DirectoryArch as Arch,
   type FlagshipSlot,
   type HallLayout,
 } from "@/lib/hallLayout";
@@ -27,6 +30,7 @@ import InspectControls, { type CameraPose } from "./InspectControls";
 import FlagshipGarment from "./FlagshipGarment";
 import Lightbox from "./Lightbox";
 import ArrivalShot from "./ArrivalShot";
+import DirectoryArch, { DirectoryLight } from "./DirectoryArch";
 
 const CLICK_TOLERANCE_PX = 6;
 const ARRIVAL_SEEN_KEY = "hall-arrival-seen";
@@ -46,6 +50,25 @@ function markArrivalSeen() {
   } catch {
     // Nothing to remember it in.
   }
+}
+
+// A portal covers the screen in the destination's light colour, moves the
+// camera while nothing is visible, then fades back in.
+const PORTAL_COVER_MS = 450;
+const PORTAL_HOLD_MS = 120;
+// The return trip to the lobby has no segment of its own: a neutral warm white.
+const LOBBY_COLOR = "#e8e4dc";
+
+/** Puts the camera at a pose on the next frame. Walking is paused meanwhile, so nothing fights it. */
+function Teleporter({ poseRef }: { poseRef: React.RefObject<CameraTarget | null> }) {
+  useFrame(({ camera }) => {
+    const pose = poseRef.current;
+    if (!pose) return;
+    camera.position.set(...pose.position);
+    camera.rotation.set(0, pose.yaw, 0, "YXZ");
+    poseRef.current = null;
+  });
+  return null;
 }
 
 // After this long, the loading screen offers a way in without waiting for
@@ -149,6 +172,7 @@ function locationLabel(layout: HallLayout, index: number): { title: string; deta
 export default function MuseumHall({ garments, intro = false }: { garments: Garment[]; intro?: boolean }) {
   const layout = useMemo(() => buildHallLayout(buildMuseumLayout(garments)), [garments]);
   const segments = useMemo(() => hallSegments(layout), [layout]);
+  const arches = useMemo(() => directoryArches(layout), [layout]);
   const quality = useHallQuality();
   const litSlots = useMemo(
     () =>
@@ -172,6 +196,12 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
   // The first homepage visit of a session opens with a glide into the hall.
   const [arriving, setArriving] = useState(() => intro && !arrivalSeen());
   const walkTargetRef = useRef<Vector3 | null>(null);
+  const teleportRef = useRef<CameraTarget | null>(null);
+  // A portal in progress: "covered" while the camera moves, then "revealing".
+  const [portal, setPortal] = useState<"covered" | "revealing" | null>(null);
+  // Outlives the portal, so the overlay keeps its colour while it fades out.
+  const [portalColor, setPortalColor] = useState(LOBBY_COLOR);
+  const portalTimers = useRef<number[]>([]);
   const returnPoseRef = useRef<CameraPose | null>(null);
   // The press that skips the arrival shot shouldn't also walk or open a garment.
   const pressBeganArriving = useRef(false);
@@ -226,7 +256,9 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
 
   const enterNow = useCallback(() => setHallReady(true), []);
 
-  const walking = inspection === null && photo === null;
+  useEffect(() => () => portalTimers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  const walking = inspection === null && photo === null && portal === null;
   const inspecting = inspection?.phase === "enter" ? inspection.slot : null;
   // Walking controls pause during inspection, so follow the garment's wing.
   const shownWingIndex = inspecting ? wingIndexAt(layout, inspecting.position[2]) : wingIndex;
@@ -261,6 +293,30 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
 
   const handleSelectPhoto = (garment: Garment) => {
     if (canAct()) setPhoto(garment);
+  };
+
+  const travel = (target: CameraTarget, color: string) => {
+    if (portal) return;
+    walkTargetRef.current = null;
+    setIntroDismissed(true);
+    setPortalColor(color);
+    setPortal("covered");
+    portalTimers.current = [
+      window.setTimeout(() => {
+        teleportRef.current = target;
+      }, PORTAL_COVER_MS),
+      window.setTimeout(() => setPortal("revealing"), PORTAL_COVER_MS + PORTAL_HOLD_MS),
+      // Walking resumes as the fade-in starts; the overlay finishes on its own.
+      window.setTimeout(() => setPortal(null), PORTAL_COVER_MS + PORTAL_HOLD_MS + 50),
+    ];
+  };
+
+  const handleSelectArch = (arch: Arch) => {
+    if (canAct()) travel(arch.target, SEGMENT_PALETTES[arch.key].wash);
+  };
+
+  const backToDirectory = () => {
+    if (walking) travel(layout.start, LOBBY_COLOR);
   };
 
   // The welcome panel closes once the visitor enters, or sets off walking.
@@ -318,6 +374,10 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
             />
           )),
         )}
+        {arches.map((arch) => (
+          <DirectoryArch key={arch.key} arch={arch} onSelect={handleSelectArch} />
+        ))}
+        <DirectoryLight arches={arches} />
         {layout.wings.map((w) =>
           w.lightboxSlots.map((slot) => (
             <Lightbox key={slot.garment.id} slot={slot} onSelect={handleSelectPhoto} />
@@ -340,6 +400,7 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
             onExited={() => setInspection(null)}
           />
         )}
+        <Teleporter poseRef={teleportRef} />
         {arriving && hallReady && <ArrivalShot start={layout.start} onDone={finishArrival} />}
       </Canvas>
 
@@ -354,6 +415,23 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
         </p>
         {location.detail && <p className="text-xs text-archive-muted mt-1.5 pl-4">{location.detail}</p>}
       </div>
+
+      {walking && hallReady && wingIndex !== LOBBY_INDEX && (
+        <button
+          type="button"
+          onClick={backToDirectory}
+          className="absolute top-4 right-4 md:top-6 md:right-8 text-xs uppercase tracking-[0.16em] text-archive-fg border border-archive-border-hover bg-archive-bg/70 px-3 py-2 hover:bg-archive-surface-muted transition-colors"
+        >
+          ← Directory
+        </button>
+      )}
+
+      {/* The portal: a wash of the destination's light, over everything but the HUD's text. */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 z-10 transition-opacity ease-in-out motion-reduce:transition-none ${portal === "covered" ? "opacity-100 duration-[450ms]" : "opacity-0 pointer-events-none duration-700"}`}
+        style={{ background: `radial-gradient(ellipse at center, ${portalColor} 0%, ${portalColor}cc 45%, #0b0b0c 100%)` }}
+      />
 
       {intro && (
         // Lifts away and fades as the visitor steps in, rather than vanishing.
@@ -393,12 +471,23 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
         <p
           className={`pointer-events-none absolute bottom-5 inset-x-0 text-center eyebrow px-4 transition-opacity duration-500 motion-reduce:transition-none ${showIntro || arriving ? "opacity-0" : "delay-100"}`}
         >
-          <span className="pointer-coarse:hidden">
-            Drag to look · Click the floor to walk · WASD to move · Click a garment to inspect
-          </span>
-          <span className="hidden pointer-coarse:inline">
-            Drag to look · Tap the floor to walk · Tap a garment to inspect
-          </span>
+          {wingIndex === LOBBY_INDEX ? (
+            <>
+              <span className="pointer-coarse:hidden">
+                Click an arch to go to its era · Drag to look · Click the floor to walk · WASD to move
+              </span>
+              <span className="hidden pointer-coarse:inline">Tap an arch to go to its era · Drag to look</span>
+            </>
+          ) : (
+            <>
+              <span className="pointer-coarse:hidden">
+                Drag to look · Click the floor to walk · WASD to move · Click a garment to inspect
+              </span>
+              <span className="hidden pointer-coarse:inline">
+                Drag to look · Tap the floor to walk · Tap a garment to inspect
+              </span>
+            </>
+          )}
         </p>
       )}
 
@@ -459,6 +548,20 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
 
       {/* The hall as a plain list, for screen readers and keyboard users. */}
       <nav aria-label="Garments in the hall" className="sr-only">
+        <div>
+          <h2>Directory</h2>
+          <ul>
+            {arches
+              .filter((arch) => !arch.comingSoon)
+              .map((arch) => (
+                <li key={arch.key}>
+                  <button type="button" onClick={() => travel(arch.target, SEGMENT_PALETTES[arch.key].wash)}>
+                    Go to {arch.segment.wing ? `Wing ${arch.segment.wing.numeral}, ${arch.segment.wing.label}` : "New Acquisitions"}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </div>
         {layout.stage && (
           <div>
             <h2>New Acquisitions</h2>
