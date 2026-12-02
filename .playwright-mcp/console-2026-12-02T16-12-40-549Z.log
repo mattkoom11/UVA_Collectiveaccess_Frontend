@@ -1,0 +1,4 @@
+[  284276ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2432
+[  301230ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2432
+[ 4293206ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2432
+[ 4293234ms] [LOG] [Fast Refresh] done in 3992000ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_115brz8._.js:2432
