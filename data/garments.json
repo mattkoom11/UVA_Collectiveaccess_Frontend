@@ -716,5 +716,103 @@
     "era": "pre-1920",
     "condition": "The condition is poor.",
     "thumbnailUrl": "/thumbnails/dr-2025-486.webp"
+  },
+  {
+    "id": "dr-2026-27",
+    "slug": "dr-2026-27",
+    "label": "DR.2026.27",
+    "name": "DR.2026.27",
+    "type": "dress",
+    "work_type": "Dress",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/dr-2026-27.glb",
+    "models": [
+      {
+        "url": "/models/dr-2026-27.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/dr-2026-27-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 0,
+    "orientationReviewed": false,
+    "collection": "Demo",
+    "accessionNumber": "DR.2026.27",
+    "date": "Mid 20th c., 1950–1970",
+    "yearApprox": 1960,
+    "era": "1950-1980",
+    "condition": "The condition is excellent.",
+    "thumbnailUrl": "/thumbnails/dr-2026-27.webp"
+  },
+  {
+    "id": "dr-2026-30",
+    "slug": "dr-2026-30",
+    "label": "DR.2026.30",
+    "name": "DR.2026.30",
+    "type": "dress",
+    "work_type": "Dress",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/dr-2026-30.glb",
+    "models": [
+      {
+        "url": "/models/dr-2026-30.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/dr-2026-30-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 90,
+    "orientationReviewed": false,
+    "collection": "Demo",
+    "accessionNumber": "DR.2026.30",
+    "date": "Late 20th c., 1980–2000",
+    "yearApprox": 1990,
+    "era": "1980+",
+    "condition": "The condition is excellent.",
+    "thumbnailUrl": "/thumbnails/dr-2026-30.webp"
+  },
+  {
+    "id": "jkt-2023-155",
+    "slug": "jkt-2023-155",
+    "label": "JKT.2023.155",
+    "name": "JKT.2023.155",
+    "type": "jacket",
+    "work_type": "Jacket",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/jkt-2023-155.glb",
+    "models": [
+      {
+        "url": "/models/jkt-2023-155.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/jkt-2023-155-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 180,
+    "orientationReviewed": false,
+    "collection": "Demo",
+    "accessionNumber": "JKT.2023.155",
+    "thumbnailUrl": "/thumbnails/jkt-2023-155.webp"
   }
 ]
