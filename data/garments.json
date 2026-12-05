@@ -742,7 +742,7 @@
     ],
     "featuredOnRunway": true,
     "model3d_rotationY": 0,
-    "orientationReviewed": false,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "DR.2026.27",
     "date": "Mid 20th c., 1950–1970",
@@ -775,8 +775,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 90,
-    "orientationReviewed": false,
+    "model3d_rotationY": 60,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "DR.2026.30",
     "date": "Late 20th c., 1980–2000",
@@ -809,8 +809,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 180,
-    "orientationReviewed": false,
+    "model3d_rotationY": 160,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "JKT.2023.155",
     "thumbnailUrl": "/thumbnails/jkt-2023-155.webp"
