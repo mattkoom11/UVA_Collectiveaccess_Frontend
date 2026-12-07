@@ -450,7 +450,12 @@ class CollectiveAccessClient {
       dateRange?.date_end
     ) as string | undefined;
     // Some CA versions return the whole display string (e.g. "circa 1960") under `display`
-    const displayDate = dateRange?.display as string | undefined;
+    // A single DateRange element (the profile's `date_range` since 2026-12-07)
+    // returns its value under its own code, e.g. { date_range: "1885 - 1890" }.
+    const displayDate = (dateRange?.display ?? dateRange?.date_range) as string | undefined;
+    // That shape also carries a sortable form, "1885.0101.../1890.1231...": its
+    // leading year stands in for `earliest` when deriving the era.
+    const sortYear = String(dateRange?.date_range_sort_ ?? '').match(/^\d{3,4}(?=\.)/)?.[0];
     const dateStr    = earliest && latest && String(earliest) !== String(latest)
       ? `${earliest}–${latest}`
       : (earliest ?? latest ?? displayDate);
@@ -476,7 +481,8 @@ class CollectiveAccessClient {
     const age    = this.extractBundleValue(caObject, 'ca_objects.age_group')?.age_group as string | undefined;
 
     const colorEntries    = this.extractBundleValues(caObject, 'ca_objects.color_location');
-    const colors          = colorEntries.map(v => v.color as string).filter(Boolean);
+    // `color` is a reserved code in CA, so the profile names this field `color_name` (2026-12-07).
+    const colors          = colorEntries.map(v => (v.color_name ?? v.color) as string).filter(Boolean);
 
     const materialEntries = this.extractBundleValues(caObject, 'ca_objects.material_location');
     const materials       = materialEntries.map(v => v.material as string).filter(Boolean);
@@ -505,7 +511,7 @@ class CollectiveAccessClient {
       name,
       decade:          this.extractDecade(earliest ?? idnoYear),
       date:            dateStr,
-      era:             this.extractEra(earliest ?? idnoYear),
+      era:             this.extractEra(earliest ?? sortYear ?? idnoYear),
       work_type:       typeStr,
       type:            getGarmentTypeFromWorkType(typeStr),
       colors,

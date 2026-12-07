@@ -148,3 +148,69 @@ describe("convertToGarment — runway fields", () => {
     expect(garment.model3d_url).toBeUndefined();
   });
 });
+
+// Shapes copied verbatim from a CollectiveAccess 2.0.12 test install running
+// the revised profile (uva_fashion_completed.xml, 2026-12-07): List values come
+// back as their label ("Yes"), `date_range` is one DateRange element, and the
+// color field is `color_name` because `color` is a reserved code.
+describe("convertToGarment — live CA 2.0.12 response shapes", () => {
+  const live: CAObject = {
+    object_id: 1,
+    idno: "TEST.001", // no year, so the era must come from date_range, not the idno fallback
+    type_id: 23,
+    "ca_objects.web_display_settings": {
+      "1": { en_US: { featured_on_runway: "No", public_display: "Yes", homepage_order: "3", web_slug: "test-walking-dress" } },
+    },
+    "ca_objects.date_range": {
+      "2": { en_US: { date_range: "1885 – 1890", date_range_sort_: "1885.01010000000000000000/1890.12312359590000000000" } },
+    },
+    "ca_objects.color_location": {
+      "3": { en_US: { color_name: "blue", color_location_field: null } },
+    },
+  };
+
+  it("treats the label 'Yes' as public and 'No' as not featured", () => {
+    expect(client.isPublic(live)).toBe(true);
+    const garment = client.convertToGarment(live);
+    expect(garment.featuredOnRunway).toBe(false);
+    expect(garment.runwayOrder).toBe(3);
+  });
+
+  it("reads the single DateRange for the date and the era", () => {
+    const garment = client.convertToGarment(live);
+    expect(garment.date).toBe("1885 – 1890");
+    expect(garment.era).toBe("pre-1920");
+  });
+
+  it("reads colors from color_name", () => {
+    expect(client.convertToGarment(live).colors).toEqual(["blue"]);
+  });
+});
+
+// Verbatim from the same CA 2.0.12 test install after `model_role` was added
+// to object_3d_documentation (2026-12-07). CA returns the role as its label and
+// lists the full-detail entry first, so the preview must be chosen by role.
+describe("convertToGarment — live CA 2.0.12 3D model entries", () => {
+  const live: CAObject = {
+    object_id: 1,
+    idno: "TEST.001",
+    type_id: 23,
+    "ca_objects.object_3d_documentation": {
+      "2": { en_US: { model_role: "Full detail", model_format: "GLB", scan_method: null, scan_date: "", scan_date_sort_: null,
+                      processing_software: null, polycount: null, texture_notes: null, viewer_settings: null,
+                      model_file_reference: "https://models.example.invalid/test-dress-full.glb" } },
+      "3": { en_US: { viewer_settings: null, texture_notes: null, polycount: null, processing_software: null, scan_date: "",
+                      scan_date_sort_: null, scan_method: null, model_format: "GLB", model_role: "Web preview",
+                      model_file_reference: "https://models.example.invalid/test-dress-preview.glb" } },
+    },
+  };
+
+  it("maps role labels to role codes", () => {
+    const roles = client.convertToGarment(live).models.map((m: { role?: string }) => m.role);
+    expect(roles).toEqual(["full_detail", "web_preview"]);
+  });
+
+  it("loads the web preview first even though full detail is listed first", () => {
+    expect(client.convertToGarment(live).model3d_url).toBe("https://models.example.invalid/test-dress-preview.glb");
+  });
+});
