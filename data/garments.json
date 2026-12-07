@@ -34,8 +34,8 @@
     "slug": "test-dress-1",
     "label": "OTW.2023.780",
     "name": "OTW.2023.780",
-    "type": "dress",
-    "work_type": "Dress",
+    "type": "outerwear",
+    "work_type": "Outerwear",
     "colors": [],
     "materials": [],
     "images": [],
@@ -69,8 +69,8 @@
     "slug": "test-dress-2",
     "label": "ENS.2023.802",
     "name": "ENS.2023.802",
-    "type": "dress",
-    "work_type": "Dress",
+    "type": "ensemble",
+    "work_type": "Ensemble",
     "colors": [],
     "materials": [],
     "images": [],
@@ -92,7 +92,7 @@
     "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "ENS.2023.802",
-    "description": "The ensemble is made of white linen with an openwork embroidery throughout. The skirt has a slightly raised waistline that is mounted on a wide inner petersham waistband. It sets smoothly over the hips before flaring gently at the hem. The jacket is slightly elongated fitting loose with a V-neckline. The collar lapels, center front edge and hem are egded with embroigered scallops.",
+    "description": "The ensemble is made of white linen with an openwork embroidery throughout. The skirt has a slightly raised waistline that is mounted on a wide inner petersham waistband. It sets smoothly over the hips before flaring gently at the hem. The jacket is slightly elongated fitting loose with a V-neckline. The collar lapels, center front edge and hem are edged with embroidered scallops.",
     "date": "Early 20th c., 1910–1920",
     "yearApprox": 1915,
     "era": "pre-1920",
@@ -104,8 +104,8 @@
     "slug": "test-dress-3",
     "label": "OTW.2025.243",
     "name": "OTW.2025.243",
-    "type": "dress",
-    "work_type": "Dress",
+    "type": "outerwear",
+    "work_type": "Outerwear",
     "colors": [],
     "materials": [],
     "images": [],
@@ -140,8 +140,8 @@
     "slug": "bd-2026-125",
     "label": "BD.2026.125",
     "name": "BD.2026.125",
-    "type": "dress",
-    "work_type": "Dress",
+    "type": "shirt-blouse",
+    "work_type": "Bodice",
     "colors": [],
     "materials": [],
     "images": [],
@@ -304,11 +304,11 @@
     "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "DR.2026.118",
-    "description": "This couture gown by Desse is madeof light pink, green, and yellow silk chiffon. The fitted bodice features narrow shoulder straps and an intricate woven effect created by interlacing the three colors of chiffon. The long, full skirt flares from the waist and is composed of multiple gores in the three colors, creating a flowing silhouette.",
+    "description": "This couture gown by Dessé is made of light pink, green, and yellow silk chiffon. The fitted bodice features narrow shoulder straps and an intricate woven effect created by interlacing the three colors of chiffon. The long, full skirt flares from the waist and is composed of multiple gores in the three colors, creating a flowing silhouette.",
     "date": "Mid 20th c., 1950–1960",
     "yearApprox": 1955,
     "era": "1950-1980",
-    "condition": "The condition is fair with the hem being torn and damaged. The strapes are frayed and torn. The color of dress has faded considerably.",
+    "condition": "The condition is fair with the hem being torn and damaged. The straps are frayed and torn. The color of the dress has faded considerably.",
     "maker": "Jean Dessé Chicago",
     "thumbnailUrl": "/thumbnails/dr-2026-118.webp"
   },
@@ -414,7 +414,7 @@
     "date": "Early 20th c., 1905–1920",
     "yearApprox": 1913,
     "era": "pre-1920",
-    "condition": "The condition is fair. The inside taffeta lining is fractured and disintergrating.",
+    "condition": "The condition is fair. The inside taffeta lining is fractured and disintegrating.",
     "provenance": "Ginny Barber",
     "thumbnailUrl": "/thumbnails/ens-2026-124.webp"
   },
@@ -484,7 +484,9 @@
     "date": "Early 20th c., 1900–1910",
     "yearApprox": 1905,
     "era": "pre-1920",
-    "thumbnailUrl": "/thumbnails/ens-2025-566.webp"
+    "thumbnailUrl": "/thumbnails/ens-2025-566.webp",
+    "description": "This white cotton lawn ensemble features a lace yoke and standing collar, with a wide flounce attached along the edge of the yoke and draped over the shoulders. The long, full sleeves are finished with ruffled cuffs. The bodice extends below the waist at the front, creating the soft, billowing silhouette characteristic of the period. The long, full skirt has fullness concentrated at the back and features a lace inset above two rows of tucks at the hem. A lightweight, sheer petticoat accompanies the ensemble.",
+    "condition": "The condition is good."
   },
   {
     "id": "ens-2025-510",
@@ -514,7 +516,12 @@
     "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "ENS.2025.510",
-    "thumbnailUrl": "/thumbnails/ens-2025-510.webp"
+    "thumbnailUrl": "/thumbnails/ens-2025-510.webp",
+    "description": "This green silk ensemble features a small black floral print accented with white circles of varying sizes. The bodice has a lace yoke, standing collar, lace revers, and long lace sleeves layered beneath short, pleated silk sleeves. The long, full skirt features a slight train, fullness concentrated at the back, and a ruffle around the hem. Narrow ¼-inch black velvet trim accents the bodice and outlines the upper edge of the skirt ruffle.",
+    "condition": "The condition is fair with tears in multiple places, the dye has faded and the linings are deteriorated.",
+    "date": "Early 20th c., 1900–1910",
+    "yearApprox": 1905,
+    "era": "pre-1920"
   },
   {
     "id": "dr-2024-121",
@@ -544,10 +551,12 @@
     "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "DR.2024.121",
-    "date": "Early 20th c., 1920–1940",
-    "yearApprox": 1930,
+    "date": "Early 20th c., 1920–1930",
+    "yearApprox": 1925,
     "era": "1920-1950",
-    "thumbnailUrl": "/thumbnails/dr-2024-121.webp"
+    "thumbnailUrl": "/thumbnails/dr-2024-121.webp",
+    "description": "This flapper dress is made of delicate silk net and embellished throughout with clear glass beads and gold sequins. The intricate beadwork and sequins create a decorative surface, characteristic of the elaborate embellishment associated with fashion of the decade.",
+    "condition": "The silk net shows some deterioration, including damage along the edges and several small holes throughout. Some areas of beadwork and sequin embellishment have loosened, with individual beads and sequins beginning to detach. Condition is fair."
   },
   {
     "id": "rb-2025-528",
@@ -577,10 +586,13 @@
     "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "RB.2025.528",
-    "date": "Early 20th c., 1900–1920",
-    "yearApprox": 1910,
+    "date": "Early 20th c., 1900–1917",
+    "yearApprox": 1909,
     "era": "pre-1920",
-    "thumbnailUrl": "/thumbnails/rb-2025-528.webp"
+    "thumbnailUrl": "/thumbnails/rb-2025-528.webp",
+    "description": "Ivory silk floor-length robe featuring gold lace detailing, including a square back collar and ruffled sleeve accents. A large, draped collar frames the front, with decorative tassels hanging from both the front and back collars. The robe has a narrow lower hem that echoes the hobble silhouette popular during this period. An inner silk bodice extends to the waist. The garment retains its original label: R. E. Johnson, 880 Lexington Ave., New York.",
+    "condition": "The condition is fair. The inner silk bodice is extensively fractured. The outer silk has scattered staining, and one decorative tassel is missing.",
+    "maker": "R. E. Johnson, 880 Lexington Ave New York"
   },
   {
     "id": "dr-2025-549",
@@ -621,7 +633,7 @@
     "label": "DR.2025.550",
     "name": "DR.2025.550",
     "type": "dress",
-    "work_type": "Dressing Gown",
+    "work_type": "Dress",
     "colors": [],
     "materials": [],
     "images": [],
@@ -646,7 +658,9 @@
     "date": "Late 19th c., 1890–1900",
     "yearApprox": 1895,
     "era": "pre-1920",
-    "thumbnailUrl": "/thumbnails/dr-2025-550.webp"
+    "thumbnailUrl": "/thumbnails/dr-2025-550.webp",
+    "description": "Light blue wool dressing gown featuring red floral embroidery on the upper left shoulder and lower right skirt. A white lace trim applied in an undulating pattern extends down the center front, which fastens with buttons. The high, structured collar is constructed of dark red velvet with pleated detailing. The back features a Watteau-style pleated arrangement extending into a train. A knife-pleated ruffle trims the hem. The long, fitted sleeves are finished with white lace ruffles at the cuffs.",
+    "condition": "The condition is fair. The wool fabric has several holes and multiple areas of staining. The lace trim along the center front is becoming detached, and several seams are separating or coming unsewn."
   },
   {
     "id": "dr-2023-28",
@@ -714,8 +728,9 @@
     "date": "Early 20th c., 1910–1920",
     "yearApprox": 1915,
     "era": "pre-1920",
-    "condition": "The condition is poor.",
-    "thumbnailUrl": "/thumbnails/dr-2025-486.webp"
+    "condition": "The condition is fair. The silk is fractured and torn at the shoulders, with several small holes in the skirt. Some of the beading is loose or missing in areas, with beads beginning to detach from the garment.",
+    "thumbnailUrl": "/thumbnails/dr-2025-486.webp",
+    "description": "Beige silk chiffon dress featuring short sleeves and an elaborate geometric beaded design. The embellishment incorporates copper-colored glass beads, wooden beads, and additional red and blue glass beads arranged throughout, creating an early Art Deco-inspired pattern. Two self-fabric silk flowers accent the dress at the sides of the hips. The dress has a loose, straight-hanging silhouette with no closures."
   },
   {
     "id": "dr-2026-27",

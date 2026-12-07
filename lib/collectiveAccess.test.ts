@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { getCollectiveAccessClient, isYesValue, parseModelEntries, type CAObject } from "./collectiveAccess";
 
 // isPublic() does not touch the network or config, so a single client
@@ -212,5 +212,127 @@ describe("convertToGarment — live CA 2.0.12 3D model entries", () => {
 
   it("loads the web preview first even though full detail is listed first", () => {
     expect(client.convertToGarment(live).model3d_url).toBe("https://models.example.invalid/test-dress-preview.glb");
+  });
+});
+
+// Verbatim web_display_settings for ENS.2023.802 from the CA 2.0.12 test
+// install after the orientation fields were added (2026-12-07). Rotation is a
+// Numeric field (Integer columns are unsigned in CA, so negatives fail) and
+// comes back as a string.
+describe("convertToGarment — orientation fields from CA", () => {
+  const base: CAObject = { object_id: 3, idno: "ENS.2023.802", type_id: 35 };
+  const live: CAObject = {
+    ...base,
+    "ca_objects.web_display_settings": {
+      "13": { en_US: { featured_on_runway: "Yes", public_display: "Yes", homepage_order: null, web_slug: "test-dress-2",
+                       model_rotation_y: "-135", orientation_reviewed: "Yes" } },
+    },
+  };
+
+  it("reads a negative rotation and the reviewed flag", () => {
+    const garment = client.convertToGarment(live);
+    expect(garment.model3d_rotationY).toBe(-135);
+    expect(garment.orientationReviewed).toBe(true);
+  });
+
+  it("treats a blank review flag as unreviewed and leaves rotation unset", () => {
+    const garment = client.convertToGarment({
+      ...base,
+      "ca_objects.web_display_settings": { "13": { en_US: { public_display: "Yes", model_rotation_y: null, orientation_reviewed: null } } },
+    });
+    expect(garment.orientationReviewed).toBe(false);
+    expect(garment.model3d_rotationY).toBeUndefined();
+  });
+});
+
+// CA's REST find and browse services cache each identical request's response
+// for __CA_SERVICE_API_CACHE_TTL__ (an hour by default), separately from
+// search.conf's cache_timeout. Found 2026-12-07 on the CA 2.0.12 test install:
+// find?q=* kept returning deleted records and missing new ones for the hour.
+describe("CA requests bypass the find/browse response cache", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubbedClient() {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      urls.push(String(url));
+      return { ok: true, json: async () => ({ ok: 1, results: [] }) };
+    }));
+    const c = getCollectiveAccessClient({ baseUrl: "https://ca.invalid", username: "u", password: "p" });
+    vi.spyOn(c as any, "getToken").mockResolvedValue("tok");
+    return { c, urls };
+  }
+
+  it("adds noCache=1 to object and set searches", async () => {
+    const { c, urls } = stubbedClient();
+    await c.fetchObjects({ q: "*" });
+    await c.fetchSetObjectIds("web-collection");
+    const finds = urls.filter((u) => u.includes("/find/"));
+    expect(finds.length).toBe(2);
+    for (const u of finds) expect(new URL(u).searchParams.get("noCache")).toBe("1");
+  });
+
+  it("leaves item requests alone (the item service has no response cache)", async () => {
+    const { c, urls } = stubbedClient();
+    await c.fetchObjectById("7");
+    expect(new URL(urls[0]).searchParams.has("noCache")).toBe(false);
+  });
+});
+
+// Found 2026-12-07 running the site against the CA test install: slugs were
+// rebuilt from the idno, so /garments/test-dress-2 (web_slug) 404'd once the
+// site read from CA.
+describe("convertToGarment — slug", () => {
+  it("uses web_slug when CA has one", () => {
+    const garment = client.convertToGarment({
+      object_id: 3, idno: "ENS.2023.802", type_id: 35,
+      "ca_objects.web_display_settings": { "13": { en_US: { public_display: "Yes", web_slug: "test-dress-2" } } },
+    });
+    expect(garment.slug).toBe("test-dress-2");
+  });
+
+  it("falls back to a slug built from the idno", () => {
+    const garment = client.convertToGarment({ object_id: 6, idno: "DR.2023.17", type_id: 1 });
+    expect(garment.slug).toBe("dr-2023-17");
+  });
+});
+
+// condition_report shape copied from the CA 2.0.12 test install (ENS.2023.802,
+// 2026-12-07). The site shows the full sentence, as the static data does; the
+// bare term is the fallback when no report has a description.
+describe("convertToGarment — condition", () => {
+  const base: CAObject = { object_id: 3, idno: "ENS.2023.802", type_id: 35 };
+  const report = (id: string, term: string, description: string | null) => ({
+    [id]: { en_US: { condition_term: term, examiner_name: null, examination_date: "", examination_date_sort_: null,
+                     condition_issues: null, condition_description: description, treatment_plan: null, treatment_completed: null } },
+  });
+
+  it("shows the condition report's sentence", () => {
+    const garment = client.convertToGarment({
+      ...base,
+      "ca_objects.condition": { "19": { en_US: { condition: "good" } } },
+      "ca_objects.condition_report": report("20", "good", "The condition is good with some overall wear and dirt."),
+    });
+    expect(garment.condition).toBe("The condition is good with some overall wear and dirt.");
+  });
+
+  it("uses the most recent report when there are several", () => {
+    const garment = client.convertToGarment({
+      ...base,
+      "ca_objects.condition_report": {
+        ...report("20", "good", "The condition is good."),
+        ...report("31", "fair", "The condition is fair with a new tear at the hem."),
+      },
+    });
+    expect(garment.condition).toBe("The condition is fair with a new tear at the hem.");
+  });
+
+  it("falls back to the condition term without a described report", () => {
+    const garment = client.convertToGarment({
+      ...base,
+      "ca_objects.condition": { "19": { en_US: { condition: "fair" } } },
+      "ca_objects.condition_report": report("20", "fair", null),
+    });
+    expect(garment.condition).toBe("fair");
   });
 });

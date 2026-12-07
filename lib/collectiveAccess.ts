@@ -191,6 +191,13 @@ class CollectiveAccessClient {
     for (const [k, v] of Object.entries(params)) {
       qs.set(k, String(v));
     }
+    // CA's find and browse services cache each identical request's response for
+    // __CA_SERVICE_API_CACHE_TTL__ (an hour by default), independent of
+    // search.conf's cache_timeout, so new and deleted records go unseen for up
+    // to an hour. This client keeps its own short cache, so skip CA's.
+    if (path.startsWith('/find/') || path.startsWith('/browse/')) {
+      qs.set('noCache', '1');
+    }
     const url = `${this.config.baseUrl}/service.php/json${path}?${qs.toString()}`;
 
     const cacheKey = url;
@@ -472,7 +479,14 @@ class CollectiveAccessClient {
       return undefined;
     })();
 
-    const condition       = this.extractBundleValue(caObject, 'ca_objects.condition')?.condition as string | undefined;
+    // Show the full sentence from the newest condition report (highest attribute
+    // id, which Object.values yields last), falling back to the bare term.
+    const reportSentence  = this.extractBundleValues(caObject, 'ca_objects.condition_report')
+      .map(r => (typeof r.condition_description === 'string' ? r.condition_description.trim() : ''))
+      .filter(Boolean)
+      .at(-1);
+    const condition       = reportSentence
+      ?? (this.extractBundleValue(caObject, 'ca_objects.condition')?.condition as string | undefined);
     const provenance      = this.extractTextBundle(caObject, 'ca_objects.provenance')
                             ?? this.extractBundleValue(caObject, 'ca_objects.provenance')?.provenance as string | undefined;
     const storageLocation = this.extractBundleValue(caObject, 'ca_objects.storage_location')?.storage_location as string | undefined;
@@ -501,12 +515,20 @@ class CollectiveAccessClient {
     const featuredOnRunway = isYesValue(displaySettings?.featured_on_runway);
     const orderValue       = parseInt(String(displaySettings?.homepage_order ?? ''), 10);
     const runwayOrder      = Number.isFinite(orderValue) ? orderValue : undefined;
+    // Orientation (profile fields added 2026-12-07). Anything but an explicit
+    // Yes counts as unreviewed, so a new CA garment stays off the runway until
+    // its front has been checked, the same rule as the static data.
+    const rotationValue       = parseInt(String(displaySettings?.model_rotation_y ?? ''), 10);
+    const model3d_rotationY   = Number.isFinite(rotationValue) ? rotationValue : undefined;
+    const orientationReviewed = isYesValue(displaySettings?.orientation_reviewed);
+    // The curated slug keeps a garment's URL stable; the idno-built one is a fallback.
+    const webSlug = typeof displaySettings?.web_slug === 'string' ? displaySettings.web_slug.trim() : '';
 
     const models = parseModelEntries(this.extractBundleValues(caObject, 'ca_objects.object_3d_documentation'));
 
     return {
       id:              String(caObject.object_id?.value ?? caObject.intrinsic?.object_id ?? idno),
-      slug:            this.generateSlug(idno),
+      slug:            webSlug || this.generateSlug(idno),
       label:           name,
       name,
       decade:          this.extractDecade(earliest ?? idnoYear),
@@ -533,6 +555,8 @@ class CollectiveAccessClient {
       storageLocation,
       featuredOnRunway,
       runwayOrder,
+      ...(model3d_rotationY !== undefined ? { model3d_rotationY } : {}),
+      orientationReviewed,
       ...(models.length ? { models, model3d_url: pickPreviewModelUrl(models) } : {}),
     };
   }
@@ -680,7 +704,7 @@ const FIND_BUNDLES = 'ca_objects.preferred_labels,type_id,idno';
 // Full set of bundles fetched via /item for every garment.
 const DETAIL_BUNDLES =
   'ca_objects.preferred_labels,type_id,idno,' +
-  'ca_objects.date_range,ca_objects.condition,ca_objects.storage_location,' +
+  'ca_objects.date_range,ca_objects.condition,ca_objects.condition_report,ca_objects.storage_location,' +
   'ca_objects.gender,ca_objects.age_group,' +
   'ca_objects.color_location,ca_objects.material_location,ca_objects.function,' +
   'ca_objects.description,ca_objects.web_narrative,ca_objects.provenance,' +
