@@ -7,7 +7,9 @@
 #   scripts/render-thumbnails.sh dr-2026-118 ...  # just these ids
 #
 # Re-run for a garment after its model3d_rotationY changes (e.g. after
-# /admin/orientation), since the facing is baked into the image.
+# /admin/orientation), since the facing is baked into the image. The angle used
+# is recorded as thumbnailRotationY, so /admin/orientation can flag thumbnails
+# that no longer match.
 #
 # Needs Blender and the garment-capture-pipeline repo (render_thumbnail.py),
 # found at $GARMENT_PIPELINE or ../garment-capture-pipeline. The GLBs here
@@ -49,16 +51,20 @@ while IFS=$'\t' read -r id glb rot; do
   [ -f "$png" ] || { echo "FAIL  $id (no output)" >&2; continue; }
   magick "$png" -quality 85 -define webp:alpha-quality=90 "public/thumbnails/$id.webp"
   echo "done  $id  rotationY=$rot  $(($(stat -c %s "public/thumbnails/$id.webp") / 1024)) KB"
-  done_ids+=("$id")
+  done_ids+=("$id=$rot")
 done < "$tmp/list.tsv"
 
-# Point each rendered garment's thumbnailUrl at its file.
+# Point each rendered garment's thumbnailUrl at its file and record the angle it was rendered at.
 [ "${#done_ids[@]}" -gt 0 ] && node -e '
   const fs = require("fs");
   const p = "data/garments.json";
   const d = JSON.parse(fs.readFileSync(p, "utf8"));
-  const ids = new Set(process.argv.slice(1));
-  for (const g of d) if (ids.has(g.id)) g.thumbnailUrl = `/thumbnails/${g.id}.webp`;
+  // Arguments are id=rotation pairs; ids never contain "=".
+  const rendered = new Map(process.argv.slice(1).map((a) => { const i = a.lastIndexOf("="); return [a.slice(0, i), Number(a.slice(i + 1))]; }));
+  for (const g of d) if (rendered.has(g.id)) {
+    g.thumbnailUrl = `/thumbnails/${g.id}.webp`;
+    g.thumbnailRotationY = rendered.get(g.id);
+  }
   fs.writeFileSync(p, JSON.stringify(d, null, 2) + "\n");
 ' "${done_ids[@]}"
 echo "rendered ${#done_ids[@]} thumbnail(s)"

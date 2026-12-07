@@ -80,6 +80,7 @@ export interface Garment {
   imageUrl?: string; // Primary image URL
   modelUrl?: string; // GLTF/GLB URL (alias for model3d_url)
   thumbnailUrl?: string; // Thumbnail image URL
+  thumbnailRotationY?: number; // model3d_rotationY the /thumbnails/ image was rendered at (scripts/render-thumbnails.sh); differs from model3d_rotationY once an orientation is approved after rendering
   relatedIds?: string[]; // IDs of related garments
   storageLocation?: string; // Physical storage location in the archive
   
