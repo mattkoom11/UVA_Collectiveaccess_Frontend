@@ -37,3 +37,20 @@ export function applyOrientationReview<T extends Pick<Garment, "id">>(
     r.id === id ? { ...r, model3d_rotationY: normalizeDegrees(rotationY), orientationReviewed: true } : r,
   );
 }
+
+export type ThumbnailStatus = "current" | "stale" | "unrecorded" | "none";
+
+/**
+ * Whether a garment's rendered thumbnail still matches its approved angle.
+ * scripts/render-thumbnails.sh bakes model3d_rotationY into the image and
+ * records it as thumbnailRotationY, so an approval in /admin/orientation leaves
+ * the thumbnail stale until it is re-rendered. Only rendered thumbnails
+ * (/thumbnails/...) are judged; photos and CA images have no baked facing.
+ */
+export function thumbnailStatus(
+  g: Pick<Garment, "thumbnailUrl" | "model3d_rotationY" | "thumbnailRotationY">,
+): ThumbnailStatus {
+  if (!g.thumbnailUrl?.startsWith("/thumbnails/")) return "none";
+  if (g.thumbnailRotationY === undefined) return "unrecorded";
+  return normalizeDegrees(g.thumbnailRotationY) === normalizeDegrees(g.model3d_rotationY ?? 0) ? "current" : "stale";
+}

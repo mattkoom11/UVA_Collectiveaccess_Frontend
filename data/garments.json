@@ -730,7 +730,8 @@
     "era": "pre-1920",
     "condition": "The condition is fair. The silk is fractured and torn at the shoulders, with several small holes in the skirt. Some of the beading is loose or missing in areas, with beads beginning to detach from the garment.",
     "thumbnailUrl": "/thumbnails/dr-2025-486.webp",
-    "description": "Beige silk chiffon dress featuring short sleeves and an elaborate geometric beaded design. The embellishment incorporates copper-colored glass beads, wooden beads, and additional red and blue glass beads arranged throughout, creating an early Art Deco-inspired pattern. Two self-fabric silk flowers accent the dress at the sides of the hips. The dress has a loose, straight-hanging silhouette with no closures."
+    "description": "Beige silk chiffon dress featuring short sleeves and an elaborate geometric beaded design. The embellishment incorporates copper-colored glass beads, wooden beads, and additional red and blue glass beads arranged throughout, creating an early Art Deco-inspired pattern. Two self-fabric silk flowers accent the dress at the sides of the hips. The dress has a loose, straight-hanging silhouette with no closures.",
+    "thumbnailRotationY": 30
   },
   {
     "id": "dr-2026-27",
@@ -798,7 +799,8 @@
     "yearApprox": 1990,
     "era": "1980+",
     "condition": "The condition is excellent.",
-    "thumbnailUrl": "/thumbnails/dr-2026-30.webp"
+    "thumbnailUrl": "/thumbnails/dr-2026-30.webp",
+    "thumbnailRotationY": 60
   },
   {
     "id": "jkt-2023-155",
@@ -828,6 +830,7 @@
     "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "JKT.2023.155",
-    "thumbnailUrl": "/thumbnails/jkt-2023-155.webp"
+    "thumbnailUrl": "/thumbnails/jkt-2023-155.webp",
+    "thumbnailRotationY": 160
   }
 ]

@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, Circle, RotateCcw } from "lucide-react";
+import { ArrowLeft, Check, Circle, ImageOff, RotateCcw } from "lucide-react";
 import { getAllGarments } from "@/lib/garments";
 import { getPreviewModelUrl } from "@/lib/museum";
 import {
@@ -13,6 +13,7 @@ import {
   itemPageYawDeg,
   normalizeDegrees,
   runwayYawDeg,
+  thumbnailStatus,
 } from "@/lib/orientation";
 import { Garment } from "@/types/garment";
 import PageLayout from "@/components/layout/PageLayout";
@@ -91,6 +92,9 @@ function OrientationReview() {
                       <span className="block truncate">{g.label}</span>
                       <span className="block text-xs text-archive-muted">{g.id}</span>
                     </span>
+                    {thumbnailStatus(g) === "stale" && (
+                      <ImageOff className="w-4 h-4 text-amber-400 shrink-0" aria-label="Thumbnail out of date" />
+                    )}
                     <span className="text-xs text-archive-muted">{g.model3d_rotationY ?? 0}°</span>
                   </button>
                 </li>
@@ -145,6 +149,17 @@ function ReviewPanel({ garment }: { garment: Garment }) {
         <p className="text-xs text-archive-muted mt-1">
           {garment.orientationReviewed ? "Reviewed" : "Not reviewed"} · stored {stored}° → draft {normalizeDegrees(draft)}°
         </p>
+        {thumbnailStatus(garment) === "stale" && (
+          <p className="text-xs text-amber-400 mt-2">
+            Thumbnail was rendered at {garment.thumbnailRotationY}°, not {stored}°. Re-render it on a machine with
+            Blender: <code>scripts/render-thumbnails.sh {garment.id}</code>
+          </p>
+        )}
+        {thumbnailStatus(garment) === "unrecorded" && (
+          <p className="text-xs text-archive-muted mt-2">
+            Thumbnail predates render-angle tracking; re-render to check it matches.
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
