@@ -336,3 +336,40 @@ describe("convertToGarment — condition", () => {
     expect(garment.condition).toBe("fair");
   });
 });
+
+// Representation shape from the CA 2.0.12 test install with
+// item_service_media_versions = [preview170, large, original] (2026-12-07).
+// preview170 is 128x170, too small for collection cards; large is 700x933.
+describe("fetchObjectImages — thumbnail size", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function clientReturning(urls: Record<string, string>) {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ ok: true, representations: { "25": { representation_id: "25", urls } } }),
+    })));
+    const c = getCollectiveAccessClient({ baseUrl: "https://ca.invalid", username: "u", password: "p" });
+    vi.spyOn(c as any, "getToken").mockResolvedValue("tok");
+    return c;
+  }
+
+  it("uses the large version when CA returns it", async () => {
+    const c = clientReturning({
+      preview170: "https://ca.invalid/media/x_preview170.jpg",
+      large: "https://ca.invalid/media/x_large.jpg",
+      original: "https://ca.invalid/media/x_original.png",
+    });
+    const [img] = await c.fetchObjectImages("1");
+    expect(img.thumbnail_url).toBe("https://ca.invalid/media/x_large.jpg");
+    expect(img.url).toBe("https://ca.invalid/media/x_original.png");
+  });
+
+  it("falls back to preview170 when the server does not return large", async () => {
+    const c = clientReturning({
+      preview170: "https://ca.invalid/media/y_preview170.jpg",
+      original: "https://ca.invalid/media/y_original.png",
+    });
+    const [img] = await c.fetchObjectImages("2");
+    expect(img.thumbnail_url).toBe("https://ca.invalid/media/y_preview170.jpg");
+  });
+});

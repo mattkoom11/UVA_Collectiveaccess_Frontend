@@ -307,8 +307,10 @@ class CollectiveAccessClient {
       return reps.map((r: any) => ({
         media_id: r.representation_id ?? r.media_id ?? '',
         url: r.urls?.original ?? r.url ?? '',
-        // preview170 is the thumbnail — fall back to original if not yet processed
-        thumbnail_url: r.urls?.preview170 || r.urls?.thumbnail || r.urls?.original || r.thumbnail_url || '',
+        // large (700px) for cards; preview170 (128x170) looks blurry there. CA only
+        // returns large when services.conf lists it in item_service_media_versions,
+        // so fall back to the smaller versions, then the original.
+        thumbnail_url: r.urls?.large || r.urls?.preview170 || r.urls?.thumbnail || r.urls?.original || r.thumbnail_url || '',
         caption: r.caption ?? r.captions?.[0] ?? '',
       }));
     } catch (err) {
