@@ -868,7 +868,7 @@
     "condition": "The condition is good.",
     "maker": "Bill Blass",
     "thumbnailUrl": "/thumbnails/dr-2023-756.webp",
-    "thumbnailRotationY": 90
+    "thumbnailRotationY": 135
   },
   {
     "id": "st-2023-787",
@@ -899,7 +899,7 @@
     "collection": "Demo",
     "accessionNumber": "ST.2023.787",
     "thumbnailUrl": "/thumbnails/st-2023-787.webp",
-    "thumbnailRotationY": 0
+    "thumbnailRotationY": -20
   },
   {
     "id": "dr-2023-107",
@@ -935,6 +935,6 @@
     "era": "pre-1920",
     "condition": "The condition is fair.",
     "thumbnailUrl": "/thumbnails/dr-2023-107.webp",
-    "thumbnailRotationY": 0
+    "thumbnailRotationY": 30
   }
 ]
