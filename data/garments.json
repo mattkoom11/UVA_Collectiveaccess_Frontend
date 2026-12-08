@@ -832,5 +832,109 @@
     "accessionNumber": "JKT.2023.155",
     "thumbnailUrl": "/thumbnails/jkt-2023-155.webp",
     "thumbnailRotationY": 160
+  },
+  {
+    "id": "dr-2023-756",
+    "slug": "dr-2023-756",
+    "label": "DR.2023.756",
+    "name": "DR.2023.756",
+    "type": "dress",
+    "work_type": "Dress",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/dr-2023-756.glb",
+    "models": [
+      {
+        "url": "/models/dr-2023-756.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/dr-2023-756-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 135,
+    "orientationReviewed": true,
+    "collection": "Demo",
+    "accessionNumber": "DR.2023.756",
+    "description": "White and silver dress and belt with a large floral design.",
+    "date": "Mid 20th c., 1950–1970",
+    "yearApprox": 1960,
+    "era": "1950-1980",
+    "condition": "The condition is good.",
+    "maker": "Bill Blass",
+    "thumbnailUrl": "/thumbnails/dr-2023-756.webp",
+    "thumbnailRotationY": 90
+  },
+  {
+    "id": "st-2023-787",
+    "slug": "st-2023-787",
+    "label": "ST.2023.787",
+    "name": "ST.2023.787",
+    "type": "suit",
+    "work_type": "Suit",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/st-2023-787.glb",
+    "models": [
+      {
+        "url": "/models/st-2023-787.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/st-2023-787-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": -20,
+    "orientationReviewed": true,
+    "collection": "Demo",
+    "accessionNumber": "ST.2023.787",
+    "thumbnailUrl": "/thumbnails/st-2023-787.webp",
+    "thumbnailRotationY": 0
+  },
+  {
+    "id": "dr-2023-107",
+    "slug": "dr-2023-107",
+    "label": "DR.2023.107",
+    "name": "DR.2023.107",
+    "type": "dress",
+    "work_type": "Dress",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/dr-2023-107.glb",
+    "models": [
+      {
+        "url": "/models/dr-2023-107.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/dr-2023-107-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 30,
+    "orientationReviewed": true,
+    "collection": "Demo",
+    "accessionNumber": "DR.2023.107",
+    "description": "Brown patterned velvet and black silk chiffon dress with large tassels at the sleeve hems.",
+    "date": "Early 20th c., 1910–1920",
+    "yearApprox": 1915,
+    "era": "pre-1920",
+    "condition": "The condition is fair.",
+    "thumbnailUrl": "/thumbnails/dr-2023-107.webp",
+    "thumbnailRotationY": 0
   }
 ]
