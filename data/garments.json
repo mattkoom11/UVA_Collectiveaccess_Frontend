@@ -857,8 +857,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 90,
-    "orientationReviewed": false,
+    "model3d_rotationY": 135,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "DR.2023.756",
     "description": "White and silver dress and belt with a large floral design.",
@@ -894,8 +894,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 0,
-    "orientationReviewed": false,
+    "model3d_rotationY": -20,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "ST.2023.787",
     "thumbnailUrl": "/thumbnails/st-2023-787.webp",
@@ -925,8 +925,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 0,
-    "orientationReviewed": false,
+    "model3d_rotationY": 30,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "DR.2023.107",
     "description": "Brown patterned velvet and black silk chiffon dress with large tassels at the sleeve hems.",
