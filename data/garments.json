@@ -961,8 +961,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 0,
-    "orientationReviewed": false,
+    "model3d_rotationY": -10,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "DR.2023.791",
     "description": "Ivory knit sleeveless dress and belt with two large buttons at the front straps.",
@@ -972,7 +972,7 @@
     "condition": "The condition is good.",
     "maker": "Les Jerseys de Pierre Cardin",
     "thumbnailUrl": "/thumbnails/dr-2023-791.webp",
-    "thumbnailRotationY": 0
+    "thumbnailRotationY": -10
   },
   {
     "id": "ens-2025-323",
@@ -998,8 +998,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 150,
-    "orientationReviewed": false,
+    "model3d_rotationY": 140,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "ENS.2025.323",
     "date": "Late 20th c., 1960–1980",
@@ -1007,7 +1007,7 @@
     "era": "1950-1980",
     "condition": "The condition is excellent.",
     "thumbnailUrl": "/thumbnails/ens-2025-323.webp",
-    "thumbnailRotationY": 150
+    "thumbnailRotationY": 140
   },
   {
     "id": "ens-2023-342",
@@ -1033,8 +1033,8 @@
       }
     ],
     "featuredOnRunway": true,
-    "model3d_rotationY": 0,
-    "orientationReviewed": false,
+    "model3d_rotationY": 20,
+    "orientationReviewed": true,
     "collection": "Demo",
     "accessionNumber": "ENS.2023.342",
     "description": "Black silk blouse with white collar and cuffs and a black and white striped skirt.",
@@ -1043,6 +1043,6 @@
     "era": "1920-1950",
     "condition": "The condition is poor.",
     "thumbnailUrl": "/thumbnails/ens-2023-342.webp",
-    "thumbnailRotationY": 0
+    "thumbnailRotationY": 20
   }
 ]
