@@ -936,5 +936,113 @@
     "condition": "The condition is fair.",
     "thumbnailUrl": "/thumbnails/dr-2023-107.webp",
     "thumbnailRotationY": 30
+  },
+  {
+    "id": "dr-2023-791",
+    "slug": "dr-2023-791",
+    "label": "DR.2023.791",
+    "name": "DR.2023.791",
+    "type": "dress",
+    "work_type": "Dress",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/dr-2023-791.glb",
+    "models": [
+      {
+        "url": "/models/dr-2023-791.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/dr-2023-791-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 0,
+    "orientationReviewed": false,
+    "collection": "Demo",
+    "accessionNumber": "DR.2023.791",
+    "description": "Ivory knit sleeveless dress and belt with two large buttons at the front straps.",
+    "date": "Mid 20th c., 1960–1970",
+    "yearApprox": 1965,
+    "era": "1950-1980",
+    "condition": "The condition is good.",
+    "maker": "Les Jerseys de Pierre Cardin",
+    "thumbnailUrl": "/thumbnails/dr-2023-791.webp",
+    "thumbnailRotationY": 0
+  },
+  {
+    "id": "ens-2025-323",
+    "slug": "ens-2025-323",
+    "label": "ENS.2025.323",
+    "name": "ENS.2025.323",
+    "type": "ensemble",
+    "work_type": "Ensemble",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/ens-2025-323.glb",
+    "models": [
+      {
+        "url": "/models/ens-2025-323.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/ens-2025-323-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 150,
+    "orientationReviewed": false,
+    "collection": "Demo",
+    "accessionNumber": "ENS.2025.323",
+    "date": "Late 20th c., 1960–1980",
+    "yearApprox": 1970,
+    "era": "1950-1980",
+    "condition": "The condition is excellent.",
+    "thumbnailUrl": "/thumbnails/ens-2025-323.webp",
+    "thumbnailRotationY": 150
+  },
+  {
+    "id": "ens-2023-342",
+    "slug": "ens-2023-342",
+    "label": "ENS.2023.342",
+    "name": "ENS.2023.342",
+    "type": "ensemble",
+    "work_type": "Ensemble",
+    "colors": [],
+    "materials": [],
+    "images": [],
+    "model3d_url": "/models/ens-2023-342.glb",
+    "models": [
+      {
+        "url": "/models/ens-2023-342.glb",
+        "role": "web_preview",
+        "format": "glb"
+      },
+      {
+        "url": "/models/ens-2023-342-detail.glb",
+        "role": "full_detail",
+        "format": "glb"
+      }
+    ],
+    "featuredOnRunway": true,
+    "model3d_rotationY": 0,
+    "orientationReviewed": false,
+    "collection": "Demo",
+    "accessionNumber": "ENS.2023.342",
+    "description": "Black silk blouse with white collar and cuffs and a black and white striped skirt.",
+    "date": "Early 20th c., 1910–1930",
+    "yearApprox": 1920,
+    "era": "1920-1950",
+    "condition": "The condition is poor.",
+    "thumbnailUrl": "/thumbnails/ens-2023-342.webp",
+    "thumbnailRotationY": 0
   }
 ]
