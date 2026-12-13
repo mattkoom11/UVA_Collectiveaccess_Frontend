@@ -4,6 +4,13 @@
 # are left byte-for-byte as exported: a lossy re-encode or a downsize
 # visibly softens thread and stitch detail when zoomed in on a record.
 #
+# Exception (2026-12-13): the runway copies (<name>.glb, role web_preview) have
+# 2048 px textures. Thirty 4096 px textures took 2.7 GB of graphics memory and
+# crashed the hall on laptops with integrated graphics. The record page and
+# close inspection load <name>-detail.glb, which keeps the full texture. To
+# shrink a new runway copy: `gltf-transform resize x.glb tmp.glb --width 2048
+# --height 2048`, then run this script on the result.
+#
 #   scripts/optimize-models.sh                      # every GLB in public/models
 #   scripts/optimize-models.sh public/models/x.glb  # just these
 #
