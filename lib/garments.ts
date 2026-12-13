@@ -28,21 +28,30 @@ export function publishedCatalogEnabled(): boolean {
   return process.env.USE_PUBLISHED_CATALOG === "1";
 }
 
-export function loadPublishedCatalog(file?: string): Garment[] | null {
+/** Parses the published catalog's text; null when it holds no garment with media. */
+export function parsePublishedCatalog(raw: string): Garment[] | null {
+  const parsed = JSON.parse(raw) as PublishedCatalog;
+  const garments = (Array.isArray(parsed?.garments) ? parsed.garments : [])
+    .filter(hasMedia)
+    .map((g) => ({ ...g, materials: normalizeMaterials(g.materials) }));
+  return garments.length ? garments : null;
+}
+
+export function loadPublishedCatalog(): Garment[] | null {
   if (typeof window !== "undefined") return null;
   try {
     const fs = require("fs") as typeof import("fs");
     const path = require("path") as typeof import("path");
-    const target = file ?? path.join(process.cwd(), PUBLISHED_CATALOG_PATH);
+    // Keep this path literal. Next's file tracing reads it from the code; a
+    // path from a parameter or variable cannot be resolved, and the tracer
+    // then packs the whole project (188 MB of public/models) into every
+    // server function, which filled Vercel's deployment storage (2026-12-13).
+    const target = path.join(process.cwd(), "data", "catalog.json");
     if (!fs.existsSync(target)) {
       console.warn(`[catalog] USE_PUBLISHED_CATALOG=1 but ${PUBLISHED_CATALOG_PATH} is missing; showing static data.`);
       return null;
     }
-    const parsed = JSON.parse(fs.readFileSync(target, "utf-8")) as PublishedCatalog;
-    const garments = (Array.isArray(parsed?.garments) ? parsed.garments : [])
-      .filter(hasMedia)
-      .map((g) => ({ ...g, materials: normalizeMaterials(g.materials) }));
-    return garments.length ? garments : null;
+    return parsePublishedCatalog(fs.readFileSync(target, "utf-8"));
   } catch (e) {
     console.warn("[catalog] Could not read the published catalog:", e instanceof Error ? e.message : e);
     return null;

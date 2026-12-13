@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterGarments, loadPublishedCatalog, publishedCatalogEnabled, searchGarments } from "./garments";
+import { filterGarments, parsePublishedCatalog, publishedCatalogEnabled, searchGarments } from "./garments";
 import type { Garment } from "@/types/garment";
 
 function makeGarment(overrides: Partial<Garment>): Garment {
@@ -122,30 +122,25 @@ describe("searchGarments", () => {
   });
 });
 
-describe("loadPublishedCatalog", () => {
-  const fs = require("fs") as typeof import("fs");
-  const os = require("os") as typeof import("os");
-  const path = require("path") as typeof import("path");
-  const write = (body: unknown) => {
-    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cat-")), "catalog.json");
-    fs.writeFileSync(f, JSON.stringify(body));
-    return f;
-  };
-
+describe("parsePublishedCatalog", () => {
   it("returns the garments that have media, with materials normalized", () => {
-    const f = write({
+    const raw = JSON.stringify({
       builtAt: "2026-12-13T08:00:00Z", count: 2,
       garments: [makeGarment({ id: "a", images: [{ url: "https://x/a.jpg" }] as never, materials: "Silk" as never }), makeGarment({ id: "b" })],
     });
-    const out = loadPublishedCatalog(f)!;
+    const out = parsePublishedCatalog(raw)!;
     expect(out.map((g) => g.id)).toEqual(["a"]);
     expect(out[0].materials).toEqual(["Silk"]);
   });
 
-  it("returns null for a missing, empty or malformed file", () => {
-    expect(loadPublishedCatalog("/nonexistent/catalog.json")).toBeNull();
-    expect(loadPublishedCatalog(write({ garments: [] }))).toBeNull();
-    expect(loadPublishedCatalog(write([1, 2]))).toBeNull();
+  it("returns null for an empty or malformed catalog", () => {
+    expect(parsePublishedCatalog(JSON.stringify({ garments: [] }))).toBeNull();
+    expect(parsePublishedCatalog("[1, 2]")).toBeNull();
+  });
+
+  it("keeps the loader's file path literal, so builds do not pack the whole project", () => {
+    const src = (require("fs") as typeof import("fs")).readFileSync(new URL("./garments.ts", import.meta.url), "utf-8");
+    expect(src).toContain('path.join(process.cwd(), "data", "catalog.json")');
   });
 
   it("is off unless USE_PUBLISHED_CATALOG is exactly 1", () => {
