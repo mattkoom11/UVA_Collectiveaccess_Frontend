@@ -9,11 +9,18 @@ import type { Garment } from "@/types/garment";
 // Photos start loading once the visitor is this close, so a long wall of
 // lightboxes doesn't download every image at once.
 const LOAD_DISTANCE = 22;
+// Past this distance the photo is released again, so walking a long wing
+// does not pile up hundreds of textures in graphics memory.
+const UNLOAD_DISTANCE = 40;
 const CHECK_EVERY_FRAMES = 20;
 const CLICK_TOLERANCE_PX = 6;
 
-function photoUrl(garment: Garment): string | undefined {
-  return garment.imageUrl || garment.images?.[0] || garment.thumbnailUrl;
+// The wall panel uses the small copy (CA's "large", 700 px): a 4000 x 6000
+// original takes about 96 MB of graphics memory once decoded, and a few of
+// them at once make the browser drop the 3D view (a white screen). The
+// placard overlay still opens the full photo.
+export function lightboxPhotoUrl(garment: Garment): string | undefined {
+  return garment.thumbnailUrl || garment.imageUrl || garment.images?.[0];
 }
 
 // Scale that fits an image of the given aspect inside the panel.
@@ -34,12 +41,14 @@ export default function Lightbox({
   const [texture, setTexture] = useState<Texture | null>(null);
   const frame = useRef(0);
   const worldPos = useRef(new Vector3());
-  const url = photoUrl(slot.garment);
+  const url = lightboxPhotoUrl(slot.garment);
 
   useFrame(({ camera }) => {
-    if (near || !group.current || ++frame.current % CHECK_EVERY_FRAMES !== 0) return;
+    if (!group.current || ++frame.current % CHECK_EVERY_FRAMES !== 0) return;
     group.current.getWorldPosition(worldPos.current);
-    if (worldPos.current.distanceTo(camera.position) < LOAD_DISTANCE) setNear(true);
+    const distance = worldPos.current.distanceTo(camera.position);
+    if (!near && distance < LOAD_DISTANCE) setNear(true);
+    else if (near && distance > UNLOAD_DISTANCE) setNear(false);
   });
 
   useEffect(() => {
@@ -64,6 +73,7 @@ export default function Lightbox({
     return () => {
       cancelled = true;
       loaded?.dispose();
+      setTexture(null);
     };
   }, [near, url]);
 

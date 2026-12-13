@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  MAX_LIGHTBOXES_PER_WING,
   WINGS,
   buildMuseumLayout,
   getDetailModelUrl,
@@ -171,6 +172,26 @@ describe("buildMuseumLayout", () => {
     const wing = wings.find((w) => w.era === "1920-1950")!;
     expect(wing.flagships.map((g) => g.id)).toEqual(["f"]);
     expect(wing.lightboxes.map((g) => g.id)).toEqual(["p"]);
+  });
+
+  it("hangs at most MAX_LIGHTBOXES_PER_WING photos per wing, spread across its years", () => {
+    const photos = Array.from({ length: 506 }, (_, i) =>
+      makeGarment({ id: `p${i}`, label: `P${String(i).padStart(3, "0")}`, era: "pre-1920", yearApprox: 1800 + Math.floor(i / 5), ...PHOTO }),
+    );
+    const wing = buildMuseumLayout(photos).wings.find((w) => w.era === "pre-1920")!;
+    expect(MAX_LIGHTBOXES_PER_WING).toBe(40);
+    expect(wing.lightboxes).toHaveLength(40);
+    expect(new Set(wing.lightboxes.map((g) => g.id)).size).toBe(40);
+    // The first and last pieces by year both hang, so the wall spans the whole era.
+    expect(wing.lightboxes[0].id).toBe("p0");
+    expect(wing.lightboxes[39].id).toBe("p505");
+    const years = wing.lightboxes.map((g) => g.yearApprox!);
+    expect(years).toEqual([...years].sort((a, b) => a - b));
+  });
+
+  it("hangs every photo when a wing has 40 or fewer", () => {
+    const photos = Array.from({ length: 40 }, (_, i) => makeGarment({ id: `q${i}`, era: "1980+", yearApprox: 1980 + i, ...PHOTO }));
+    expect(buildMuseumLayout(photos).wings.find((w) => w.era === "1980+")!.lightboxes).toHaveLength(40);
   });
 
   it("hangs a featured garment without a 3D file as a lightbox", () => {

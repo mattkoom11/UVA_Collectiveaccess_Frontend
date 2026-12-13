@@ -112,6 +112,20 @@ function byRunwayOrder(a: Garment, b: Garment): number {
  * else with a photo hangs as a lightbox on the wing's walls. Undated
  * flagships go to New Acquisitions instead of a wing.
  */
+/**
+ * Wall photos per wing. The hall was laid out for a few dozen pieces; with the
+ * whole catalog a wing held up to 506 photos (about 200 m of wall), and every
+ * garment stays on the collection page anyway (decided 2026-12-13).
+ */
+export const MAX_LIGHTBOXES_PER_WING = 40;
+
+// Picks `count` items spread evenly through a sorted list, first and last included.
+function spreadEvenly<T>(items: T[], count: number): T[] {
+  if (items.length <= count) return items;
+  if (count <= 1) return items.slice(0, count);
+  return Array.from({ length: count }, (_, i) => items[Math.round((i * (items.length - 1)) / (count - 1))]);
+}
+
 export function buildMuseumLayout(garments: Garment[]): MuseumLayout {
   const wings: Wing[] = WINGS.map((w) => ({ ...w, flagships: [], lightboxes: [] }));
   const wingByEra = new Map(wings.map((w) => [w.era, w]));
@@ -137,6 +151,7 @@ export function buildMuseumLayout(garments: Garment[]): MuseumLayout {
   for (const wing of wings) {
     wing.flagships.sort(byRunwayOrder);
     wing.lightboxes.sort(byYearThenLabel);
+    wing.lightboxes = spreadEvenly(wing.lightboxes, MAX_LIGHTBOXES_PER_WING);
   }
 
   return { acquisitions, wings, unplaced };
