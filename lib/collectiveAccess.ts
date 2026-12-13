@@ -27,6 +27,44 @@ export interface CAImage {
   url: string;
   thumbnail_url?: string;
   caption?: string;
+  /** Deep-zoom tile descriptor (.dzi) for this photo, when tiles have been made. */
+  zoom_url?: string;
+}
+
+function numberOr(raw: unknown, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+/**
+ * Puts representations in the order the archive set in CollectiveAccess:
+ * the primary photo first, then by rank, then by id. CA returns them keyed by
+ * representation id, and Object.values() yields integer keys in id order,
+ * which is upload order rather than the order catalogers chose.
+ */
+export function orderRepresentations<T extends Record<string, any>>(reps: T[]): T[] {
+  return reps
+    .map((rep, index) => ({ rep, index }))
+    .sort((a, b) => {
+      const primary = Number(isYesValue(b.rep.is_primary)) - Number(isYesValue(a.rep.is_primary));
+      if (primary) return primary;
+      const rank = numberOr(a.rep.rank, Infinity) - numberOr(b.rep.rank, Infinity);
+      if (rank) return rank;
+      const id = numberOr(a.rep.representation_id, Infinity) - numberOr(b.rep.representation_id, Infinity);
+      return id || a.index - b.index;
+    })
+    .map(({ rep }) => rep);
+}
+
+/**
+ * Builds a photo's deep-zoom URL from CA_ZOOM_URL_TEMPLATE, e.g.
+ * "https://media.example.org/zoom/{representation_id}.dzi". Unset means no
+ * tiles yet, and the zoom viewer opens the full photo instead.
+ */
+export function zoomUrlFor(representationId: unknown, template = process.env.CA_ZOOM_URL_TEMPLATE): string | undefined {
+  const id = String(representationId ?? '').trim();
+  if (!template || !/^\d+$/.test(id)) return undefined;
+  return template.replaceAll('{representation_id}', id);
 }
 
 /**
@@ -304,7 +342,7 @@ class CollectiveAccessClient {
         : Object.values(raw).filter(
             (v: any) => v && typeof v === 'object' && (v.representation_id || v.urls),
           );
-      return reps.map((r: any) => ({
+      return orderRepresentations(reps).map((r: any) => ({
         media_id: r.representation_id ?? r.media_id ?? '',
         url: r.urls?.original ?? r.url ?? '',
         // large (700px) for cards; preview170 (128x170) looks blurry there. CA only
@@ -312,6 +350,7 @@ class CollectiveAccessClient {
         // so fall back to the smaller versions, then the original.
         thumbnail_url: r.urls?.large || r.urls?.preview170 || r.urls?.thumbnail || r.urls?.original || r.thumbnail_url || '',
         caption: r.caption ?? r.captions?.[0] ?? '',
+        zoom_url: zoomUrlFor(r.representation_id),
       }));
     } catch (err) {
       console.error('CollectiveAccess fetchObjectImages error:', err);
@@ -527,6 +566,10 @@ class CollectiveAccessClient {
     const webSlug = typeof displaySettings?.web_slug === 'string' ? displaySettings.web_slug.trim() : '';
 
     const models = parseModelEntries(this.extractBundleValues(caObject, 'ca_objects.object_3d_documentation'));
+    // Photos without a URL are dropped together with their zoom link, so the
+    // two lists stay aligned by position.
+    const photos = images.filter(img => img.url);
+    const zoomImages = photos.map(img => img.zoom_url ?? null);
 
     return {
       id:              String(caObject.object_id?.value ?? caObject.intrinsic?.object_id ?? idno),
@@ -547,9 +590,10 @@ class CollectiveAccessClient {
       story,
       tagline,
       aesthetic_description: aestheticDesc,
-      images:          images.map(img => img.url).filter(Boolean),
-      imageUrl:        images[0]?.url,
-      thumbnailUrl:    images[0]?.thumbnail_url ?? images[0]?.url,
+      images:          photos.map(img => img.url),
+      ...(zoomImages.some(Boolean) ? { zoomImages } : {}),
+      imageUrl:        photos[0]?.url,
+      thumbnailUrl:    photos[0]?.thumbnail_url || photos[0]?.url,
       accessionNumber: idno,
       collection:      'UVA Historic Clothing Collection',
       condition,
@@ -766,20 +810,8 @@ async function pLimit<T>(tasks: (() => Promise<T>)[], concurrency: number): Prom
 }
 
 /**
- * Fetch images for already-synced garments, keyed by garment id (the CA
- * object_id). Used to fill in photos after a metadata-only hydration. A failed
- * lookup yields an empty list for that garment rather than failing the batch.
- */
-export async function fetchGarmentImages(ids: string[], concurrency = 4): Promise<Map<string, CAImage[]>> {
-  const client = getCollectiveAccessClient();
-  const tasks = ids.map(id => () => client.fetchObjectImages(id));
-  const results = await pLimit(tasks, concurrency);
-  return new Map(ids.map((id, i) => [id, results[i]]));
-}
-
-/**
  * Sync garments from CollectiveAccess.
- * Called by the admin /api/admin/sync route and by hydrateGarmentsFromCA().
+ * Called through buildCatalog() in lib/catalog.ts.
  *
  * skipImages=true  → lightweight hydration: stubs only, type derived from idno prefix
  * skipImages=false → full sync: fetches detail + images for every object (admin sync)

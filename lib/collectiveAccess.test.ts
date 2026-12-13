@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { getCollectiveAccessClient, isYesValue, parseModelEntries, type CAObject } from "./collectiveAccess";
+import { getCollectiveAccessClient, isYesValue, orderRepresentations, parseModelEntries, zoomUrlFor, type CAObject } from "./collectiveAccess";
 
 // isPublic() does not touch the network or config, so a single client
 // instance (constructed with dummy config) is safe to reuse across cases.
@@ -371,5 +371,56 @@ describe("fetchObjectImages — thumbnail size", () => {
     });
     const [img] = await c.fetchObjectImages("2");
     expect(img.thumbnail_url).toBe("https://ca.invalid/media/y_preview170.jpg");
+  });
+});
+
+describe("orderRepresentations", () => {
+  const ids = (reps: { representation_id: string }[]) => reps.map((r) => r.representation_id);
+
+  it("puts the primary photo first, then follows rank", () => {
+    const reps = [
+      { representation_id: "10", rank: "1" },
+      { representation_id: "11", rank: "3" },
+      { representation_id: "12", rank: "2", is_primary: "1" },
+      { representation_id: "13", rank: "0" },
+    ];
+    expect(ids(orderRepresentations(reps))).toEqual(["12", "13", "10", "11"]);
+  });
+
+  it("falls back to numeric id order when rank is missing", () => {
+    const reps = [{ representation_id: "100" }, { representation_id: "20" }, { representation_id: "3" }];
+    expect(ids(orderRepresentations(reps))).toEqual(["3", "20", "100"]);
+  });
+});
+
+describe("zoomUrlFor", () => {
+  it("fills the representation id into the template", () => {
+    expect(zoomUrlFor("42", "https://media.invalid/zoom/{representation_id}.dzi")).toBe(
+      "https://media.invalid/zoom/42.dzi"
+    );
+  });
+
+  it("returns nothing without a template or a numeric id", () => {
+    expect(zoomUrlFor("42", undefined)).toBeUndefined();
+    expect(zoomUrlFor("../x", "https://media.invalid/{representation_id}.dzi")).toBeUndefined();
+  });
+});
+
+describe("convertToGarment — photos and zoom links", () => {
+  const object: CAObject = { object_id: 5, idno: "DR.2023.17", type_id: 1 };
+
+  it("keeps zoom links aligned with photos when one photo has no URL", () => {
+    const g = client.convertToGarment(object, [
+      { media_id: "1", url: "https://ca.invalid/a.jpg", zoom_url: "https://ca.invalid/z/1.dzi" },
+      { media_id: "2", url: "" , zoom_url: "https://ca.invalid/z/2.dzi" },
+      { media_id: "3", url: "https://ca.invalid/c.jpg" },
+    ]);
+    expect(g.images).toEqual(["https://ca.invalid/a.jpg", "https://ca.invalid/c.jpg"]);
+    expect(g.zoomImages).toEqual(["https://ca.invalid/z/1.dzi", null]);
+  });
+
+  it("leaves zoomImages out when no photo has tiles", () => {
+    const g = client.convertToGarment(object, [{ media_id: "1", url: "https://ca.invalid/a.jpg" }]);
+    expect(g.zoomImages).toBeUndefined();
   });
 });

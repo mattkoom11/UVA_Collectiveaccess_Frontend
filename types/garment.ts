@@ -54,6 +54,7 @@ export interface Garment {
   description?: string;
   maker?: string; // Designer/maker attribution from a label sewn into the garment (CollectiveAccess "Label" field); omitted when the garment has no label
   images: string[];
+  zoomImages?: (string | null)[]; // Deep-zoom tile descriptor (.dzi) per photo, aligned with images; null where tiles are not made yet
   
   // Editorial/Vogue-style fields (existing)
   editorial_title?: string; // Eye-catching headline
