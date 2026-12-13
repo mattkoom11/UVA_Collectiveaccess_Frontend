@@ -91,13 +91,14 @@ UVA_Collectiveaccess_Frontend/
 
 ## Data Flow
 
-1. **Static fallback**: `lib/garments.ts` → `getAllGarments()` returns static `garments.json` when `CA_BASE_URL` is not set, or while no catalog has been built yet.
+1. **Static fallback**: `lib/garments.ts` → `getAllGarments()` returns static `garments.json` when neither CA nor the published catalog is in use, or while no catalog has been built yet.
+1a. **Published catalog** (production route, 2026-12-13): `data/catalog.json` is committed and read with `fs` (shipped via `outputFileTracingIncludes` in `next.config.ts`). Built inside the tailnet with `CA_PUBLIC_MEDIA_URL=https://ca.uvahcc.org npm run build-catalog -- --publish`, which rewrites photo links from `CA_BASE_URL` to that public origin and refuses to write if a link still names the private host, a storage/donor/email key appears, or text looks like an email (`prepareForPublishing()`). The site reads it only when `USE_PUBLISHED_CATALOG=1`, so Vercel needs no CA password. Order in `getAllGarments()`: live CA snapshot (when CA is configured), then the published catalog, then static data.
 2. **Catalog snapshot**: `data/ca-garments-cache.json` (gitignored, machine-local) holds every garment the site shows. `npm run build-catalog` writes it (`scripts/build-catalog.ts`, reads `.env.local`; `-- --dry-run` reports counts only); so does `POST /api/admin/sync`. Both go through `buildCatalog()` in `lib/catalog.ts`, which makes one CA request per record plus one per public record for photos, so it takes minutes with the full collection (~2,600 records) and never runs inside a page request.
 3. **Hydration**: `hydrateGarmentsFromCA()` (called from `app/layout.tsx` and several pages) only loads the snapshot into memory. With no snapshot it starts a background build and returns at once; pages show the static data until the build finishes and saves. A failed build backs off for 5 minutes.
-4. **Display rule** (archive decision, 2026-12-12): a garment appears only when it is public (`public_display` = yes, see below) **and** has a photo or a 3D model (`hasMedia()` in `lib/catalog.ts`). The rule is applied when building and again when loading a snapshot.
+4. **Display rule** (archive decision, 2026-12-12): a garment appears only when it is public (CA access = 1 and `public_display` not "no", see below) **and** has a photo or a 3D model (`hasMedia()` in `lib/catalog.ts`). The rule is applied when building and again when loading a snapshot.
 5. **Safety checks on build**: a catalog is not saved if it is empty or if any field looks like an email address (`findEmailLikeValues()`), so a bad run keeps the last good snapshot. Donor names live in CA entities, which the catalog never requests.
 6. **Photo order**: `orderRepresentations()` sorts a record's photos primary first, then by CA rank, then by id. CA returns them keyed by id, which is upload order.
-7. **Public-display filter**: only CA objects with `public_display` set truthy (Web Display Settings container) are synced — see `CollectiveAccessClient.isPublic()`. Fail-closed: unset/missing values are treated as not public.
+7. **Public filter** (2026-12-13): a CA object is synced when its intrinsic `access` is 1 ("accessible to public", requested as the `access` bundle) and its Web Display Settings `public_display` is not an explicit "no" — see `CollectiveAccessClient.isPublic()`. `public_display` alone can no longer make a record public. Fail-closed: no access value means not public. Storage location is never requested (`DETAIL_BUNDLES`).
 
 ### Deep zoom
 
@@ -236,6 +237,8 @@ interface Garment {
 | `CA_API_KEY` | Server | CA API key |
 | `CA_ZOOM_URL_TEMPLATE` | Server | Deep-zoom descriptor URL per photo, with `{representation_id}`; unset = no tiles, the viewer opens the full photo |
 | `CA_SKIP_PUBLIC_DISPLAY_FILTER` | Server | Debug-only escape hatch (`"true"`) to bypass the `public_display` filter while verifying the CA bundle name — never set in production |
+| `USE_PUBLISHED_CATALOG` | Server | `"1"` makes the site read the committed `data/catalog.json` (set in Vercel at go-live, once photos are served publicly) |
+| `CA_PUBLIC_MEDIA_URL` | Build script | Public origin photo links are rewritten to by `build-catalog --publish` (planned: `https://ca.uvahcc.org`) |
 | `ADMIN_PASSWORD` | Server | Admin dashboard password. **Required in production** — the app refuses to start without it rather than falling back to the dev default |
 | `NEXT_PUBLIC_CA_BASE_URL` | Client | Public CA base URL (non-secret only) |
 
@@ -255,7 +258,7 @@ interface Garment {
 - **CA credentials**: Server-only `CA_*` env vars. `NEXT_PUBLIC_CA_*` fallbacks exist but expose secrets — avoid in production.
 - **Security headers + CSP**: implemented in `proxy.ts` on every request — strict nonce-based `Content-Security-Policy` (`strict-dynamic`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`.
   - The nonce is per-request, so every route renders dynamically: `app/layout.tsx` reads `x-nonce` via `headers()`, which is what makes Next.js stamp the nonce onto its inline scripts. Prerendering a page would bake in 7–8 nonce-less inline scripts, and browsers ignore `'self'` when `strict-dynamic` is present, so they'd all be blocked. Making routes static requires HTML-rewriting the nonce in `proxy.ts` instead — a deliberate tradeoff, not an oversight.
-- **Public-display filtering**: `CollectiveAccessClient.isPublic()` restricts synced garments to CA records flagged `public_display` (see Data Flow) — mid-cataloguing/unpublished records are no longer served through `/api/garments`, `/api/search`, or any page.
+- **Public filtering**: `CollectiveAccessClient.isPublic()` restricts synced garments to CA records with access = 1 and no `public_display` = no (see Data Flow) — mid-cataloguing/unpublished records are no longer served through `/api/garments`, `/api/search`, or any page.
 - `robots.txt` disallows `/admin`.
 - `poweredByHeader: false` in Next.js config.
 - Export/print paths use `escapeHtml` to prevent XSS.
@@ -272,7 +275,7 @@ interface Garment {
 | Issue | Location | Notes |
 |-------|----------|-------|
 | Catalog build is one request per record | `lib/catalog.ts`, `lib/collectiveAccess.ts` | CA's `/find` ignored `bundles` on the old install, so every record is read with `/item`, plus a second `/item` for photos. Fine offline (minutes); check whether the new Providence honours `/find` bundles, and whether one `/item` can return both, before relying on admin sync for the full collection |
-| `public_display` bundle name unverified against a live CA install | `lib/collectiveAccess.ts` (`isPublic()`) | Guessed as `ca_objects.web_display_settings` by naming-convention analogy to `ca_objects.web_narrative` — confirm against the real profile; a startup warning fires if the filter hides every synced object |
+| ~~`public_display` bundle name unverified~~ | `lib/collectiveAccess.ts` (`isPublic()`) | Resolved 2026-12-13: the rule now keys on CA's `access`; `public_display` is only a "no" override. Old note: guessed as `ca_objects.web_display_settings` by naming-convention analogy to `ca_objects.web_narrative` — confirm against the real profile; a startup warning fires if the filter hides every synced object |
 | Login rate limiter is in-memory | `lib/adminAuth.ts` | Resets on process restart — fine for the current single-process deployment, revisit if this ever runs multi-instance |
 
 ---
@@ -286,6 +289,7 @@ npm run start
 npm run lint
 npm run optimize-models   # meshopt-compress new GLBs in public/models (textures untouched)
 npm run build-catalog     # write data/ca-garments-cache.json from CA (needs CA_* env)
+CA_PUBLIC_MEDIA_URL=https://ca.uvahcc.org npm run build-catalog -- --publish   # write the committed data/catalog.json
 ```
 
 ---

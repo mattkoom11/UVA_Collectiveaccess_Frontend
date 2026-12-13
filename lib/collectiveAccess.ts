@@ -72,6 +72,22 @@ export function zoomUrlFor(representationId: unknown, template = process.env.CA_
  * returns list values as the item code ("yes"), the label ("Yes"), a boolean
  * or 1/0. Anything else, including a missing value, is treated as no.
  */
+/** An explicit "no" (false, 0, "0", "no", "false"); empty or missing is not a no. */
+export function isNoValue(raw: unknown): boolean {
+  if (raw === false || raw === 0) return true;
+  if (typeof raw === 'string') {
+    const v = raw.trim().toLowerCase();
+    return v === '0' || v === 'false' || v === 'no';
+  }
+  return false;
+}
+
+/** CA's intrinsic access field is 1 ("accessible to public"). The API returns {value, display_text}. */
+export function isPublicAccess(raw: unknown): boolean {
+  const v = raw && typeof raw === 'object' && 'value' in raw ? (raw as { value: unknown }).value : raw;
+  return v === 1 || v === '1';
+}
+
 export function isYesValue(raw: unknown): boolean {
   if (raw === true || raw === 1) return true;
   if (typeof raw === 'string') {
@@ -675,25 +691,17 @@ class CollectiveAccessClient {
   }
 
   /**
-   * Whether a CA object is flagged for public display. Reads the "Web
-   * Display Settings" container's `public_display` field (Costume Core
-   * profile, uva_fashion.xml) — the field the archive's data model uses to
-   * gate mid-cataloguing records from the public "runway" site.
-   *
-   * Fail-closed: a missing/unset value is treated as NOT public. Records
-   * with no explicit public_display=Yes should not appear on the public
-   * site by default.
-   *
-   * NOTE: the bundle name below (`ca_objects.web_display_settings`) follows
-   * this file's existing naming convention for the sibling "Web Narrative"
-   * container (`ca_objects.web_narrative`) but has not been verified
-   * against a live CA installation — confirm it matches your profile's
-   * actual bundle code, adjusting if needed (see syncGarmentsFromCA's
-   * startup warning if this filter unexpectedly hides everything).
+   * Whether a CA object may appear on the public site (archive rule, 2026-12-13):
+   * CA's own access field must be 1, "accessible to public", the switch the
+   * cataloguing site, Pawtucket and CA's API checks all use. The profile's Web
+   * Display Settings `public_display` field then works as an override: an
+   * explicit "no" hides a record that access would show. Fail-closed: no
+   * access value means not public.
    */
   isPublic(caObject: CAObject): boolean {
+    if (!isPublicAccess(caObject.access)) return false;
     const settings = this.extractBundleValue(caObject, 'ca_objects.web_display_settings');
-    return isYesValue(settings?.public_display);
+    return !isNoValue(settings?.public_display);
   }
 
   clearCache(): void {
@@ -754,7 +762,7 @@ const FIND_BUNDLES = 'ca_objects.preferred_labels,type_id,idno';
 // left out on purpose (decided 2026-12-13): where a garment sits in the archive
 // must not reach the public catalog.
 export const DETAIL_BUNDLES =
-  'ca_objects.preferred_labels,type_id,idno,' +
+  'ca_objects.preferred_labels,type_id,idno,access,' +
   'ca_objects.date_range,ca_objects.date_display,ca_objects.condition,ca_objects.condition_report,' +
   'ca_objects.gender,ca_objects.age_group,' +
   'ca_objects.color_location,ca_objects.material_location,ca_objects.function,' +
@@ -762,11 +770,10 @@ export const DETAIL_BUNDLES =
   'ca_objects.web_display_settings,ca_objects.object_3d_documentation';
 
 /**
- * Escape hatch for CA_SKIP_PUBLIC_DISPLAY_FILTER=true — bypasses the
- * public_display filter below. Only use this temporarily while verifying
- * the "ca_objects.web_display_settings" bundle name against a live CA
- * installation; leaving it set in production serves every record,
- * including mid-cataloguing ones never meant to be public.
+ * Escape hatch for CA_SKIP_PUBLIC_DISPLAY_FILTER=true: bypasses the public
+ * filter below (isPublic). Only for local checks against a CA where nothing
+ * is public yet; leaving it set in production serves every record, including
+ * mid-cataloguing ones never meant to be public.
  */
 const SKIP_PUBLIC_DISPLAY_FILTER = process.env.CA_SKIP_PUBLIC_DISPLAY_FILTER === 'true';
 
@@ -852,8 +859,8 @@ export async function syncGarmentsFromCA(limit = 0, skipImages = false): Promise
   );
   const detailedObjects = await pLimit(detailTasks, 10);
 
-  // Filter to records flagged public_display=Yes — see isPublic() for why
-  // this exists and its fail-closed default.
+  // Keep only public records: access = 1 and no public_display = no. See
+  // isPublic() for the rule and its fail-closed default.
   let publicObjects = detailedObjects;
   if (SKIP_PUBLIC_DISPLAY_FILTER) {
     console.warn(
@@ -864,11 +871,10 @@ export async function syncGarmentsFromCA(limit = 0, skipImages = false): Promise
     publicObjects = detailedObjects.filter(obj => client.isPublic(obj));
     if (publicObjects.length === 0 && detailedObjects.length > 0) {
       console.warn(
-        `[CA] public_display filter hid all ${detailedObjects.length} object(s) fetched from CA. ` +
-        'If the "ca_objects.web_display_settings" bundle name or "public_display" field name ' +
-        'does not match this installation\'s CA profile, every garment will be hidden from the ' +
-        'public site. Set CA_SKIP_PUBLIC_DISPLAY_FILTER=true temporarily while you verify the ' +
-        'field name (do not leave this set in production).'
+        `[CA] The public filter hid all ${detailedObjects.length} object(s) fetched from CA. ` +
+        'A record is public when its access is "accessible to public" (1) and its ' +
+        'public_display is not "no". Check those in CA; CA_SKIP_PUBLIC_DISPLAY_FILTER=true ' +
+        'bypasses the filter for local checks only (never in production).'
       );
     }
   }

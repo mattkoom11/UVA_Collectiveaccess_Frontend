@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterGarments, searchGarments } from "./garments";
+import { filterGarments, loadPublishedCatalog, publishedCatalogEnabled, searchGarments } from "./garments";
 import type { Garment } from "@/types/garment";
 
 function makeGarment(overrides: Partial<Garment>): Garment {
@@ -119,5 +119,42 @@ describe("searchGarments", () => {
   it("is case-insensitive", () => {
     const result = searchGarments(items, "GOWN");
     expect(result.map((g) => g.id)).toEqual(["1"]);
+  });
+});
+
+describe("loadPublishedCatalog", () => {
+  const fs = require("fs") as typeof import("fs");
+  const os = require("os") as typeof import("os");
+  const path = require("path") as typeof import("path");
+  const write = (body: unknown) => {
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "cat-")), "catalog.json");
+    fs.writeFileSync(f, JSON.stringify(body));
+    return f;
+  };
+
+  it("returns the garments that have media, with materials normalized", () => {
+    const f = write({
+      builtAt: "2026-12-13T08:00:00Z", count: 2,
+      garments: [makeGarment({ id: "a", images: [{ url: "https://x/a.jpg" }] as never, materials: "Silk" as never }), makeGarment({ id: "b" })],
+    });
+    const out = loadPublishedCatalog(f)!;
+    expect(out.map((g) => g.id)).toEqual(["a"]);
+    expect(out[0].materials).toEqual(["Silk"]);
+  });
+
+  it("returns null for a missing, empty or malformed file", () => {
+    expect(loadPublishedCatalog("/nonexistent/catalog.json")).toBeNull();
+    expect(loadPublishedCatalog(write({ garments: [] }))).toBeNull();
+    expect(loadPublishedCatalog(write([1, 2]))).toBeNull();
+  });
+
+  it("is off unless USE_PUBLISHED_CATALOG is exactly 1", () => {
+    const before = process.env.USE_PUBLISHED_CATALOG;
+    process.env.USE_PUBLISHED_CATALOG = "true";
+    expect(publishedCatalogEnabled()).toBe(false);
+    process.env.USE_PUBLISHED_CATALOG = "1";
+    expect(publishedCatalogEnabled()).toBe(true);
+    if (before === undefined) delete process.env.USE_PUBLISHED_CATALOG;
+    else process.env.USE_PUBLISHED_CATALOG = before;
   });
 });

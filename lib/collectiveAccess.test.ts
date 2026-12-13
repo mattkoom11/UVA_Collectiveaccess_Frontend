@@ -9,68 +9,51 @@ const client = getCollectiveAccessClient({
   password: "test",
 });
 
-function withDisplaySettings(publicDisplay: unknown): CAObject {
+function record(access: unknown, publicDisplay?: unknown): CAObject {
   return {
     object_id: 1,
     idno: "TEST.1",
     type_id: 1,
-    "ca_objects.web_display_settings": {
-      "1": { en_US: { public_display: publicDisplay } },
-    },
+    access,
+    ...(publicDisplay === undefined
+      ? {}
+      : { "ca_objects.web_display_settings": { "1": { en_US: { public_display: publicDisplay } } } }),
   };
 }
 
-describe("isPublic — fail-closed public_display filter", () => {
-  it("treats boolean true as public", () => {
-    expect(client.isPublic(withDisplaySettings(true))).toBe(true);
+describe("isPublic: CA access decides, public_display = no overrides", () => {
+  it("is public when access is 1, in the API's {value} shape or bare", () => {
+    expect(client.isPublic(record({ value: 1, display_text: { en_US: "accessible to public" } }))).toBe(true);
+    expect(client.isPublic(record(1))).toBe(true);
+    expect(client.isPublic(record("1"))).toBe(true);
   });
 
-  it("treats numeric 1 as public", () => {
-    expect(client.isPublic(withDisplaySettings(1))).toBe(true);
-  });
-
-  it.each(["1", "true", "yes", "Yes", "TRUE", " yes "])(
-    "treats string %j as public",
-    (value) => {
-      expect(client.isPublic(withDisplaySettings(value))).toBe(true);
+  it.each([0, 2, "0", "2", null, undefined, { value: 0 }, { value: 2 }])(
+    "is not public when access is %j (internal or restricted)",
+    (access) => {
+      expect(client.isPublic(record(access))).toBe(false);
     }
   );
 
-  it.each(["0", "false", "no", "", "maybe"])(
-    "treats string %j as NOT public",
-    (value) => {
-      expect(client.isPublic(withDisplaySettings(value))).toBe(false);
-    }
-  );
+  it("fails closed when the record has no access field at all", () => {
+    expect(client.isPublic({ object_id: 1, idno: "TEST.1", type_id: 1 })).toBe(false);
+  });
 
-  it("fails closed when public_display is missing", () => {
-    const obj: CAObject = {
-      object_id: 1,
-      idno: "TEST.1",
-      type_id: 1,
-      "ca_objects.web_display_settings": { "1": { en_US: {} } },
-    };
+  it.each(["no", "No", "0", "false", false, 0])("hides a public record whose public_display is %j", (pd) => {
+    expect(client.isPublic(record({ value: 1 }, pd))).toBe(false);
+  });
+
+  it.each(["yes", "", null, "maybe"])("keeps a public record whose public_display is %j", (pd) => {
+    expect(client.isPublic(record({ value: 1 }, pd))).toBe(true);
+  });
+
+  it("public_display = yes cannot make a non-public record public", () => {
+    expect(client.isPublic(record({ value: 0 }, "yes"))).toBe(false);
+  });
+
+  it("reads public_display entries without an en_US wrapper", () => {
+    const obj: CAObject = { ...record({ value: 1 }), "ca_objects.web_display_settings": { "1": { public_display: "no" } } };
     expect(client.isPublic(obj)).toBe(false);
-  });
-
-  it("fails closed when the whole bundle is absent", () => {
-    const obj: CAObject = { object_id: 1, idno: "TEST.1", type_id: 1 };
-    expect(client.isPublic(obj)).toBe(false);
-  });
-
-  it("fails closed on boolean false and numeric 0", () => {
-    expect(client.isPublic(withDisplaySettings(false))).toBe(false);
-    expect(client.isPublic(withDisplaySettings(0))).toBe(false);
-  });
-
-  it("falls back to entries without an en_US locale wrapper", () => {
-    const obj: CAObject = {
-      object_id: 1,
-      idno: "TEST.1",
-      type_id: 1,
-      "ca_objects.web_display_settings": { "1": { public_display: "yes" } },
-    };
-    expect(client.isPublic(obj)).toBe(true);
   });
 });
 
@@ -158,6 +141,7 @@ describe("convertToGarment — live CA 2.0.12 response shapes", () => {
     object_id: 1,
     idno: "TEST.001", // no year, so the era must come from date_range, not the idno fallback
     type_id: 23,
+    access: { value: 1, display_text: { en_US: "accessible to public" } }, // shape seen live, 2026-12-13
     "ca_objects.web_display_settings": {
       "1": { en_US: { featured_on_runway: "No", public_display: "Yes", homepage_order: "3", web_slug: "test-walking-dress" } },
     },
@@ -169,7 +153,7 @@ describe("convertToGarment — live CA 2.0.12 response shapes", () => {
     },
   };
 
-  it("treats the label 'Yes' as public and 'No' as not featured", () => {
+  it("treats public access as public and 'No' as not featured", () => {
     expect(client.isPublic(live)).toBe(true);
     const garment = client.convertToGarment(live);
     expect(garment.featuredOnRunway).toBe(false);

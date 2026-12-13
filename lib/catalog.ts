@@ -85,3 +85,60 @@ export async function buildCatalog(): Promise<CatalogResult> {
   const raw = (await syncGarmentsFromCA(0)) as Garment[];
   return toCatalog(raw);
 }
+
+/** The committed catalog (data/catalog.json) that the live site reads. */
+export interface PublishedCatalog {
+  builtAt: string;
+  count: number;
+  garments: Garment[];
+}
+
+// Keys that must never reach the public catalog, at any depth: where a garment
+// is kept (2026-12-13) and donor details.
+const FORBIDDEN_KEY = /storage|donor|email/i;
+
+function rewriteOrigin(value: unknown, from: string, to: string, depth = 0): unknown {
+  if (depth > 8) return value;
+  if (typeof value === "string") return value === from || value.startsWith(`${from}/`) ? to + value.slice(from.length) : value;
+  if (Array.isArray(value)) return value.map((v) => rewriteOrigin(v, from, to, depth + 1));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, rewriteOrigin(v, from, to, depth + 1)]));
+  }
+  return value;
+}
+
+function forbiddenKeys(value: unknown, path: string, out: string[], depth = 0): void {
+  if (depth > 8 || !value || typeof value !== "object") return;
+  for (const [k, v] of Object.entries(value)) {
+    if (FORBIDDEN_KEY.test(k)) out.push(`${path}.${k}`);
+    forbiddenKeys(v, `${path}.${k}`, out, depth + 1);
+  }
+}
+
+/**
+ * Prepares catalog garments for the committed file. Photo links point at the
+ * CA host the catalog was read from, which is only reachable inside the
+ * tailnet, so they are rewritten to the public media origin. Returns the
+ * problems that must stop the file from being written: email-like text,
+ * storage or donor fields, and any link still pointing at the private host.
+ */
+export function prepareForPublishing(
+  garments: Garment[],
+  caBaseUrl: string,
+  mediaOrigin: string,
+  now = new Date(),
+): { catalog: PublishedCatalog; problems: string[] } {
+  const from = new URL(caBaseUrl).origin;
+  const to = new URL(mediaOrigin).origin;
+  const rewritten = garments.map((g) => rewriteOrigin(g, from, to) as Garment);
+  const problems = findEmailLikeValues(rewritten).map((h) => `email-like text: ${h}`);
+  const keys: string[] = [];
+  rewritten.forEach((g) => forbiddenKeys(g, g.accessionNumber ?? g.id, keys));
+  problems.push(...keys.map((k) => `field not allowed in the public catalog: ${k}`));
+  const privateHost = new URL(caBaseUrl).hostname;
+  for (const g of rewritten) {
+    if (JSON.stringify(g).includes(privateHost)) problems.push(`still links to ${privateHost}: ${g.accessionNumber ?? g.id}`);
+  }
+  if (!rewritten.length) problems.push("no garments");
+  return { catalog: { builtAt: now.toISOString(), count: rewritten.length, garments: rewritten }, problems };
+}

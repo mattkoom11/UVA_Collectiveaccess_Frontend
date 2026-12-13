@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { findEmailLikeValues, hasMedia, toCatalog } from "./catalog";
+import { findEmailLikeValues, hasMedia, prepareForPublishing, toCatalog } from "./catalog";
 import type { Garment } from "@/types/garment";
 
 function garment(overrides: Partial<Garment>): Garment {
@@ -69,5 +69,44 @@ describe("findEmailLikeValues", () => {
   it("looks inside nested objects", () => {
     const g = garment({ models: [{ url: "/models/a.glb", format: "contact a@b.co" }] });
     expect(findEmailLikeValues([g])).toEqual(["DR.1 models"]);
+  });
+});
+
+describe("prepareForPublishing", () => {
+  const ca = "https://ca-host.example.ts.net";
+  const pub = "https://ca.example.org";
+  const g = (over: Record<string, unknown> = {}) =>
+    ({
+      id: "1", slug: "dr-1", label: "Dress", accessionNumber: "DR.1",
+      images: [{ url: `${ca}/media/a.jpg`, thumbnail_url: `${ca}/media/a_large.jpg` }],
+      imageUrl: `${ca}/media/a.jpg`,
+      ...over,
+    }) as unknown as Garment;
+
+  it("rewrites every link to the private CA host onto the public media origin", () => {
+    const { catalog, problems } = prepareForPublishing([g()], ca, pub, new Date("2026-12-13T08:00:00Z"));
+    expect(problems).toEqual([]);
+    expect(JSON.stringify(catalog)).not.toContain("ts.net");
+    expect(catalog.garments[0].imageUrl).toBe(`${pub}/media/a.jpg`);
+    expect(catalog).toMatchObject({ builtAt: "2026-12-13T08:00:00.000Z", count: 1 });
+  });
+
+  it("leaves other hosts and look-alike prefixes alone", () => {
+    const other = g({ imageUrl: "https://tiles.example.org/x.jpg", description: `${ca}x/not-a-match` });
+    const { catalog, problems } = prepareForPublishing([other], ca, pub);
+    expect(catalog.garments[0].imageUrl).toBe("https://tiles.example.org/x.jpg");
+    expect(problems).toEqual([expect.stringContaining("still links to ca-host.example.ts.net")]);
+  });
+
+  it.each([["storageLocation", "Box 12"], ["donor", "Jane Doe"], ["donorEmail", "x"]])("refuses a %s field", (key, value) => {
+    const { problems } = prepareForPublishing([g({ [key]: value })], ca, pub);
+    expect(problems).toEqual([`field not allowed in the public catalog: DR.1.${key}`]);
+  });
+
+  it("refuses email-like text and an empty catalog", () => {
+    expect(prepareForPublishing([g({ description: "Ask jane@x.org" })], ca, pub).problems).toEqual([
+      "email-like text: DR.1 description",
+    ]);
+    expect(prepareForPublishing([], ca, pub).problems).toEqual(["no garments"]);
   });
 });

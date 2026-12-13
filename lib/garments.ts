@@ -1,7 +1,7 @@
 import garmentsData from "@/data/garments.json";
 import { Garment, Era, GarmentType, getEraFromDecade, getGarmentTypeFromWorkType, normalizeMaterials } from "@/types/garment";
 import { isCAConfigured } from "@/lib/collectiveAccess";
-import { buildCatalog, hasMedia } from "@/lib/catalog";
+import { buildCatalog, hasMedia, type PublishedCatalog } from "@/lib/catalog";
 
 let caGarmentsCache: Garment[] | null = null;
 let buildInFlight: Promise<void> | null = null;
@@ -14,6 +14,45 @@ function getCacheFilePath(): string {
 }
 
 const isDev = process.env.NODE_ENV !== "production";
+
+/**
+ * The committed catalog (data/catalog.json), built inside the tailnet by
+ * `npm run build-catalog -- --publish`. The live site reads it only when
+ * USE_PUBLISHED_CATALOG=1, so committing a new file changes nothing until the
+ * public photo host is ready and that switch is set in Vercel.
+ */
+export const PUBLISHED_CATALOG_PATH = "data/catalog.json";
+let publishedCache: Garment[] | null | undefined;
+
+export function publishedCatalogEnabled(): boolean {
+  return process.env.USE_PUBLISHED_CATALOG === "1";
+}
+
+export function loadPublishedCatalog(file?: string): Garment[] | null {
+  if (typeof window !== "undefined") return null;
+  try {
+    const fs = require("fs") as typeof import("fs");
+    const path = require("path") as typeof import("path");
+    const target = file ?? path.join(process.cwd(), PUBLISHED_CATALOG_PATH);
+    if (!fs.existsSync(target)) {
+      console.warn(`[catalog] USE_PUBLISHED_CATALOG=1 but ${PUBLISHED_CATALOG_PATH} is missing; showing static data.`);
+      return null;
+    }
+    const parsed = JSON.parse(fs.readFileSync(target, "utf-8")) as PublishedCatalog;
+    const garments = (Array.isArray(parsed?.garments) ? parsed.garments : [])
+      .filter(hasMedia)
+      .map((g) => ({ ...g, materials: normalizeMaterials(g.materials) }));
+    return garments.length ? garments : null;
+  } catch (e) {
+    console.warn("[catalog] Could not read the published catalog:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+function getPublishedGarments(): Garment[] | null {
+  if (publishedCache === undefined) publishedCache = loadPublishedCatalog();
+  return publishedCache;
+}
 
 /**
  * Reads the catalog snapshot that scripts/build-catalog.ts or the admin sync
@@ -121,6 +160,10 @@ export function setCAGarmentsCache(garments: Garment[] | null): void {
 export function getAllGarments(): Garment[] {
   if (isCAConfigured() && caGarmentsCache != null) {
     return caGarmentsCache;
+  }
+  if (publishedCatalogEnabled()) {
+    const published = getPublishedGarments();
+    if (published) return published;
   }
   // Normalize static JSON data on the way out so consumers always get string[]
   return (garmentsData as Garment[]).map((g) => ({

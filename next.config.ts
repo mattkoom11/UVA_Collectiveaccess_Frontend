@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
     unoptimized: true,
     remotePatterns,
   },
+  // data/catalog.json is read with fs at runtime (lib/garments.ts), which
+  // Next's file tracing cannot see, so ship it with every server route.
+  outputFileTracingIncludes: { "/**": ["./data/catalog.json"] },
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,
