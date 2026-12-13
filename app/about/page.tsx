@@ -23,15 +23,14 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 text-archive-muted font-light leading-[1.7]">
               <p>
-                UVA Fashion is a digital exploration of the University of Virginia&apos;s historic clothing collection,
-                bringing together cutting-edge technology and archival scholarship to create an immersive experience
-                that bridges past and present.
+                UVA Fashion is the online home of the University of Virginia&apos;s Historic Clothing Collection.
+                It brings the collection&apos;s catalogue, photography and 3D scans together in one place, so anyone
+                can study the garments without handling them.
               </p>
               <p>
-                This platform serves as both a digital runway and an editorial magazine, presenting historic garments
-                in a context that honors their aesthetic beauty while providing rich historical and cultural context.
-                Each garment tells a story—not just of fashion and design, but of the people who wore them, the eras
-                they represent, and the cultural movements they embody.
+                Visitors can walk a virtual museum hall, wing by wing from the eighteenth century to the present,
+                or browse and search the full collection. Each garment tells a story: of fashion and design, and
+                of the people who wore it and the era it comes from.
               </p>
             </div>
           </section>
@@ -50,16 +49,38 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 text-archive-muted font-light leading-[1.7]">
               <p>
-                The University of Virginia&apos;s Historic Clothing Collection preserves garments spanning several centuries
-                of American and non-American fashion history. From elegant evening gowns of the 1920s to structured suits of the 1950s,
-                each piece represents a moment in time, capturing the evolving aesthetics, materials, and techniques
-                of fashion design.
+                The University of Virginia&apos;s Historic Clothing Collection preserves dress from the 1770s to the
+                1990s, American and international. Dresses, ensembles, outerwear, shirts and jackets sit alongside
+                hundreds of accessories, and each piece captures the materials, techniques and tastes of its moment.
               </p>
               <p>
-                This collection serves as an invaluable resource for researchers, students, and fashion enthusiasts,
-                providing insights into social history, textile technology, and cultural expression. The garments
-                document not only changing styles but also the economic, social, and cultural forces that shaped
-                American fashion throughout the 20th century.
+                The collection is a resource for researchers, students and anyone curious about dress. The garments
+                document not only changing styles but the economic, social and cultural forces behind them.
+              </p>
+            </div>
+          </section>
+
+          {/* Ornament Divider */}
+          <div className="flex items-center justify-center gap-3 py-10 md:py-14">
+            <div className="h-px w-12 bg-archive-border" />
+            <div className="w-1 h-1 rounded-full bg-archive-border" />
+            <div className="h-px w-12 bg-archive-border" />
+          </div>
+
+          {/* The collection online */}
+          <section className="space-y-4">
+            <h2 className="text-2xl md:text-3xl font-light tracking-tight text-archive-fg">
+              The Collection Online
+            </h2>
+            <div className="space-y-4 text-archive-muted font-light leading-[1.7]">
+              <p>
+                More than 1,300 garments are online, with over 6,000 photographs. Every photograph opens in a deep-zoom
+                viewer, close enough to see the weave of the cloth and individual stitches.
+              </p>
+              <p>
+                The records come from the collection&apos;s own catalogue, maintained in CollectiveAccess, so the site
+                grows as cataloguing and photography continue. Thirty garments have also been scanned in 3D and stand
+                on the runway of the virtual hall.
               </p>
             </div>
           </section>
@@ -110,34 +131,15 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 text-archive-muted font-light leading-[1.7]">
               <p>
-                As this project evolves, we plan to integrate additional features and connect to museum collection
-                management systems like CollectiveAccess. This will enable seamless updates from our archival database
-                and provide even richer metadata and provenance information.
+                More garments will be photographed and scanned, and curated virtual exhibitions are on the way.
               </p>
               <p>
-                Our goal is to create a living archive that grows with the collection, continuously expanding our
-                understanding of these garments through ongoing research, new acquisitions, and community engagement.
-                We invite you to explore, discover, and connect with the stories woven into every thread of these
-                historic garments.
+                Our goal is a living archive that grows with the collection, deepening what we know about these
+                garments through ongoing research, new acquisitions and community engagement. We invite you to
+                explore, discover and connect with the stories woven into every thread.
               </p>
             </div>
           </section>
-
-          {/* Ornament Divider */}
-          <div className="flex items-center justify-center gap-3 py-10 md:py-14">
-            <div className="h-px w-12 bg-archive-border" />
-            <div className="w-1 h-1 rounded-full bg-archive-border" />
-            <div className="h-px w-12 bg-archive-border" />
-          </div>
-
-          {/* Contact/Additional Info */}
-          <aside className="bg-archive-surface border border-archive-border px-6 py-5">
-            <p className="text-xs uppercase tracking-[0.2em] text-archive-muted mb-3">Get in Touch</p>
-            <p className="text-sm text-archive-muted font-light leading-[1.7]">
-              For more information about the UVA Historic Clothing Collection, please contact the collection
-              curators through the University of Virginia&apos;s special collections department.
-            </p>
-          </aside>
         </div>
       </div>
     </PageLayout>
