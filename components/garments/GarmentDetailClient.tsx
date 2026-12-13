@@ -281,7 +281,6 @@ export default function GarmentDetailClient({ garment, relatedGarments }: Garmen
                   { label: "Condition", value: garment.condition },
                   { label: "Provenance", value: garment.provenance },
                   { label: "Collection", value: garment.collection },
-                  { label: "Storage Location", value: garment.storageLocation },
                 ]
                   .filter(({ value }) => value)
                   .map(({ label, value }) => (

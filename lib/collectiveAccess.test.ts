@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { getCollectiveAccessClient, isYesValue, orderRepresentations, parseModelEntries, zoomUrlFor, type CAObject } from "./collectiveAccess";
+import { DETAIL_BUNDLES, getCollectiveAccessClient, isYesValue, orderRepresentations, parseModelEntries, zoomUrlFor, type CAObject } from "./collectiveAccess";
 
 // isPublic() does not touch the network or config, so a single client
 // instance (constructed with dummy config) is safe to reuse across cases.
@@ -436,5 +436,19 @@ describe("convertToGarment — photos and zoom links", () => {
   it("leaves zoomImages out when no photo has tiles", () => {
     const g = client.convertToGarment(object, [{ media_id: "1", url: "https://ca.invalid/a.jpg" }]);
     expect(g.zoomImages).toBeUndefined();
+  });
+});
+
+describe("storage location stays out of the public catalog", () => {
+  it("is not requested from CA", () => {
+    expect(DETAIL_BUNDLES).not.toMatch(/storage/i);
+  });
+
+  it("is dropped even if CA sends it", () => {
+    const garment = client.convertToGarment({
+      object_id: 8, idno: "DR.2024.1", type_id: 1,
+      "ca_objects.storage_location": { "1": { en_US: { storage_location: "Box 12, Shelf C" } } },
+    });
+    expect(JSON.stringify(garment)).not.toMatch(/Box 12|storage/i);
   });
 });

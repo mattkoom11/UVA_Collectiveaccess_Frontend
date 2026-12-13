@@ -83,7 +83,6 @@ export interface Garment {
   thumbnailUrl?: string; // Thumbnail image URL
   thumbnailRotationY?: number; // model3d_rotationY the /thumbnails/ image was rendered at (scripts/render-thumbnails.sh); differs from model3d_rotationY once an orientation is approved after rendering
   relatedIds?: string[]; // IDs of related garments
-  storageLocation?: string; // Physical storage location in the archive
   
   // Helper method to get era from decade or year
   // This will be used to map existing data to new era format
