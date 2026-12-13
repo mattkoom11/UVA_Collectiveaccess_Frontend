@@ -48,11 +48,26 @@ describe("findEmailLikeValues", () => {
     expect(findEmailLikeValues([garment({ colors: ["red", "a@b.co"] })])).toEqual(["DR.1 colors"]);
   });
 
-  it("ignores URLs and ordinary text", () => {
+  it("ignores bare URLs and ordinary text", () => {
     const g = garment({
-      images: ["https://user@ca.invalid/media/a.jpg"],
+      images: ["https://ca.invalid/media/a@2x.jpg"],
       description: "Silk dress, 1920s",
     });
     expect(findEmailLikeValues([g])).toEqual([]);
+  });
+
+  it("still checks text that only starts with a URL", () => {
+    const g = garment({ description: "https://example.org see jane.doe@example.com" });
+    expect(findEmailLikeValues([g])).toEqual(["DR.1 description"]);
+  });
+
+  it("flags a URL carrying a user name that looks like an email", () => {
+    const g = garment({ images: ["https://jane.doe%40example.com@ca.invalid/a.jpg", "https://jane@example.com/a.jpg"] });
+    expect(findEmailLikeValues([g])).toEqual(["DR.1 images"]);
+  });
+
+  it("looks inside nested objects", () => {
+    const g = garment({ models: [{ url: "/models/a.glb", format: "contact a@b.co" }] });
+    expect(findEmailLikeValues([g])).toEqual(["DR.1 models"]);
   });
 });

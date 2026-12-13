@@ -16,15 +16,33 @@ export function hasMedia(g: Pick<Garment, "images" | "models" | "model3d_url">):
 // catches that before a snapshot is written.
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 
-/** Returns "idno field" for every string value that looks like an email address. */
+// Only a value that is exactly one URL, with no user name in it, is skipped,
+// so a photo file named "a@2x.jpg" is not flagged. Text that merely starts
+// with a URL is still checked in full.
+function isBareUrl(v: string): boolean {
+  if (/\s/.test(v)) return false;
+  try {
+    const url = new URL(v);
+    return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function containsEmail(value: unknown, depth = 0): boolean {
+  if (depth > 8) return false;
+  if (typeof value === "string") return !isBareUrl(value) && EMAIL.test(value);
+  if (Array.isArray(value)) return value.some((v) => containsEmail(v, depth + 1));
+  if (value && typeof value === "object") return Object.values(value).some((v) => containsEmail(v, depth + 1));
+  return false;
+}
+
+/** Returns "idno field" for every field, at any depth, holding text that looks like an email address. */
 export function findEmailLikeValues(garments: Garment[]): string[] {
   const hits: string[] = [];
   for (const g of garments) {
     for (const [field, value] of Object.entries(g)) {
-      const values = Array.isArray(value) ? value : [value];
-      if (values.some((v) => typeof v === "string" && !/^https?:\/\//i.test(v) && EMAIL.test(v))) {
-        hits.push(`${g.accessionNumber ?? g.id} ${field}`);
-      }
+      if (containsEmail(value)) hits.push(`${g.accessionNumber ?? g.id} ${field}`);
     }
   }
   return hits;
