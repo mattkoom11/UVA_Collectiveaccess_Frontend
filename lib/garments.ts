@@ -1,11 +1,12 @@
 import garmentsData from "@/data/garments.json";
 import { Garment, Era, GarmentType, getEraFromDecade, getGarmentTypeFromWorkType, normalizeMaterials } from "@/types/garment";
-import { syncGarmentsFromCA, isCAConfigured, fetchGarmentImages, type CAImage } from "@/lib/collectiveAccess";
+import { isCAConfigured } from "@/lib/collectiveAccess";
+import { buildCatalog, hasMedia } from "@/lib/catalog";
 
 let caGarmentsCache: Garment[] | null = null;
-let hydrateInFlight: Promise<void> | null = null;
-let lastHydrateFailureAt = 0;
-const HYDRATE_RETRY_COOLDOWN_MS = 60_000;
+let buildInFlight: Promise<void> | null = null;
+let lastBuildFailureAt = 0;
+const BUILD_RETRY_COOLDOWN_MS = 5 * 60_000;
 
 function getCacheFilePath(): string {
   const path = require("path") as typeof import("path");
@@ -14,7 +15,12 @@ function getCacheFilePath(): string {
 
 const isDev = process.env.NODE_ENV !== "production";
 
-function loadDiskCache(): Garment[] | null {
+/**
+ * Reads the catalog snapshot that scripts/build-catalog.ts or the admin sync
+ * wrote. The display rule is applied again here so a snapshot written before
+ * the rule existed cannot put a record without media on the site.
+ */
+export function loadDiskCache(): Garment[] | null {
   if (typeof window !== "undefined") return null;
   try {
     const fs = require("fs") as typeof import("fs");
@@ -23,18 +29,20 @@ function loadDiskCache(): Garment[] | null {
       const raw = fs.readFileSync(cacheFile, "utf-8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        if (isDev) console.log(`[CA] Loaded ${parsed.length} garments from disk cache.`);
-        return parsed as Garment[];
+        const garments = (parsed as Garment[]).filter(hasMedia);
+        if (isDev) console.log(`[CA] Loaded ${garments.length} garments from the catalog snapshot.`);
+        return garments.length ? garments : null;
       }
     }
   } catch (e) {
-    if (isDev) console.warn("[CA] Could not read disk cache:", e);
+    if (isDev) console.warn("[CA] Could not read the catalog snapshot:", e);
   }
   return null;
 }
 
-function saveDiskCache(garments: Garment[]): void {
-  if (typeof window !== "undefined") return;
+/** Returns whether the snapshot was written. */
+export function saveDiskCache(garments: Garment[]): boolean {
+  if (typeof window !== "undefined") return false;
   try {
     const fs = require("fs") as typeof import("fs");
     const path = require("path") as typeof import("path");
@@ -45,109 +53,61 @@ function saveDiskCache(garments: Garment[]): void {
     const tmpFile = `${cacheFile}.${process.pid}.tmp`;
     fs.writeFileSync(tmpFile, JSON.stringify(garments), "utf-8");
     fs.renameSync(tmpFile, cacheFile);
-    if (isDev) console.log(`[CA] Saved ${garments.length} garments to disk cache.`);
+    if (isDev) console.log(`[CA] Saved ${garments.length} garments to the catalog snapshot.`);
+    return true;
   } catch (e) {
-    if (isDev) console.warn("[CA] Could not write disk cache:", e);
+    console.warn("[CA] Could not write the catalog snapshot:", e);
+    return false;
   }
 }
 
-let imageFillInFlight = false;
-
 /**
- * Fills in photos for garments that have none, from images fetched by
- * garment id. Garments that already have images are left alone. Returns a new
- * array.
+ * Builds the catalog from CollectiveAccess in the background and saves it.
+ * Reading every record takes minutes with the full collection, so nothing
+ * waits for it: pages show the static data until it finishes.
  */
-export function mergeGarmentImages(garments: Garment[], imagesById: Map<string, CAImage[]>): Garment[] {
-  return garments.map((g) => {
-    if (g.images?.length) return g;
-    const found = (imagesById.get(g.id) ?? []).filter((img) => img.url);
-    if (!found.length) return g;
-    return {
-      ...g,
-      images: found.map((img) => img.url),
-      imageUrl: found[0].url,
-      thumbnailUrl: found[0].thumbnail_url || found[0].url,
-    };
-  });
-}
-
-/**
- * Hydration fetches metadata only, to keep startup fast, so photos are
- * fetched afterwards without blocking any request. The result is written to
- * the disk cache so the next cold start already has them.
- */
-function fillMissingImagesInBackground(): void {
-  if (imageFillInFlight || !caGarmentsCache) return;
-  const missing = caGarmentsCache.filter((g) => !g.images?.length).map((g) => g.id);
-  if (missing.length === 0) return;
-
-  imageFillInFlight = true;
-  fetchGarmentImages(missing)
-    .then((imagesById) => {
-      if (!caGarmentsCache) return;
-      caGarmentsCache = mergeGarmentImages(caGarmentsCache, imagesById);
-      saveDiskCache(caGarmentsCache);
-      const filled = [...imagesById.values()].filter((imgs) => imgs.length > 0).length;
-      console.log(`[CA] Filled in images for ${filled} of ${missing.length} garment(s).`);
+function buildCatalogInBackground(): void {
+  if (buildInFlight) return;
+  if (Date.now() - lastBuildFailureAt < BUILD_RETRY_COOLDOWN_MS) return;
+  console.log(`[CA] No catalog snapshot; building one from ${process.env.CA_BASE_URL} in the background...`);
+  buildInFlight = buildCatalog()
+    .then((result) => {
+      if (result.emailLike.length) {
+        console.error(`[CA] Catalog not used: email-like text in ${result.emailLike.join(", ")}`);
+        lastBuildFailureAt = Date.now();
+        return;
+      }
+      if (!result.garments.length) {
+        console.warn(`[CA] Catalog build found ${result.publicCount} public record(s), none with a photo or model.`);
+        lastBuildFailureAt = Date.now();
+        return;
+      }
+      setCAGarmentsCache(result.garments);
+      console.log(`[CA] Catalog built: ${result.garments.length} garments.`);
     })
     .catch((e) => {
-      console.error("[CA] Background image fetch failed:", e instanceof Error ? e.message : e);
+      console.error("[CA] Catalog build failed, showing static data:", e instanceof Error ? e.message : e);
+      lastBuildFailureAt = Date.now();
     })
     .finally(() => {
-      imageFillInFlight = false;
+      buildInFlight = null;
     });
 }
 
 /**
- * When CA is configured, populate the in-memory cache from CollectiveAccess.
- * On first run after a restart, tries the disk cache first (fast), then falls
- * back to a live fast-hydration fetch from CA.
+ * When CA is configured, loads the catalog snapshot from disk into memory.
+ * Without a snapshot it starts a background build and returns at once, so a
+ * page request never waits on CollectiveAccess.
  */
 export async function hydrateGarmentsFromCA(): Promise<void> {
   if (!isCAConfigured()) return;
   if (caGarmentsCache != null) return;
-
-  // If a hydration is already in progress, wait for it instead of firing a second one.
-  if (hydrateInFlight) return hydrateInFlight;
-
-  // Back off after a failed attempt so a down CA instance isn't hammered
-  // with a fresh login + fetch cycle on every single incoming request.
-  if (Date.now() - lastHydrateFailureAt < HYDRATE_RETRY_COOLDOWN_MS) return;
-
-  hydrateInFlight = (async () => {
-    // Try disk cache first — this has real dates/eras from the last admin sync
-    const disk = loadDiskCache();
-    if (disk) {
-      caGarmentsCache = disk;
-      fillMissingImagesInBackground();
-      return;
-    }
-
-    try {
-      console.log(`[CA] Hydrating garments from CollectiveAccess at ${process.env.CA_BASE_URL}...`);
-      const TIMEOUT_MS = 30_000;
-      const timeout = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`CA hydration timed out after ${TIMEOUT_MS / 1000}s`)), TIMEOUT_MS)
-      );
-      const raw = await Promise.race([syncGarmentsFromCA(0, true), timeout]);
-      caGarmentsCache = raw.map((g) => ({
-        ...g,
-        images: Array.isArray(g.images) ? g.images : g.images ? [g.images] : [],
-        materials: normalizeMaterials(g.materials),
-      })) as Garment[];
-      console.log(`[CA] Hydrated ${caGarmentsCache.length} garments successfully.`);
-      fillMissingImagesInBackground();
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error(`[CA] Hydrate failed, falling back to static data. Reason: ${msg}`);
-      lastHydrateFailureAt = Date.now();
-    }
-  })().finally(() => {
-    hydrateInFlight = null;
-  });
-
-  return hydrateInFlight;
+  const disk = loadDiskCache();
+  if (disk) {
+    caGarmentsCache = disk;
+    return;
+  }
+  buildCatalogInBackground();
 }
 
 /** Used by server-only API (e.g. admin sync) to update cache after a CA sync. */

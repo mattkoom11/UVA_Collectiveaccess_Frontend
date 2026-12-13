@@ -9,13 +9,15 @@
     "lint": "eslint --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "optimize-models": "scripts/optimize-models.sh"
+    "optimize-models": "scripts/optimize-models.sh",
+    "build-catalog": "tsx scripts/build-catalog.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.4.0",
     "lucide-react": "^0.562.0",
     "next": "^16.2.3",
+    "openseadragon": "^6.1.1",
     "qrcode": "1.5.4",
     "react": "19.2.0",
     "react-dom": "19.2.0",
@@ -30,6 +32,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.0.3",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^4.1.11"
   }

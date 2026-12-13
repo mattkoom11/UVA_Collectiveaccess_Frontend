@@ -56,8 +56,9 @@ UVA_Collectiveaccess_Frontend/
 │   ├── admin/                   # AdminAuthGate
 │   └── ui/                      # Shared primitives (Button, etc.)
 ├── lib/
-│   ├── collectiveAccess.ts     # Singleton CollectiveAccessClient (5-min result cache)
-│   ├── garments.ts             # getAllGarments(), hydrateGarmentsFromCA(), syncGarmentsFromCA()
+│   ├── collectiveAccess.ts     # Singleton CollectiveAccessClient (5-min result cache), syncGarmentsFromCA()
+│   ├── garments.ts             # getAllGarments(), hydrateGarmentsFromCA(), snapshot read/write
+│   ├── catalog.ts              # buildCatalog(), display rule (hasMedia), email check
 │   ├── adminAuth.ts            # HMAC-signed admin sessions, rate limiting
 │   ├── advancedSearch.ts       # Boolean/field search logic
 │   ├── analytics.ts            # Analytics tracking
@@ -90,11 +91,20 @@ UVA_Collectiveaccess_Frontend/
 
 ## Data Flow
 
-1. **Static fallback**: `lib/garments.ts` → `getAllGarments()` returns static `garments.json` when `CA_BASE_URL` is not set.
-2. **CA hydration**: `hydrateGarmentsFromCA()` fires in the background from `app/layout.tsx` on every request (non-blocking, no-ops silently if no CA URL). It's guarded by a 30s timeout and only actually hits CA once per cold start — after that it returns immediately since `caGarmentsCache` is already populated.
-3. **In-memory + disk cache**: `CollectiveAccessClient` caches raw API responses for 5 minutes. The higher-level garment cache in `lib/garments.ts` also persists to `data/ca-garments-cache.json` on disk after every hydrate/sync, so a cold start reads the last-known-good snapshot from disk before falling back to a live CA fetch.
-4. **Admin sync**: `POST /api/admin/sync` → `syncGarmentsFromCA(0)` force-refreshes the cache (in-memory and disk) — requires an authenticated admin session (see Auth & Security).
-5. **Public-display filter**: only CA objects with `public_display` set truthy (Web Display Settings container) are synced into the cache — see `CollectiveAccessClient.isPublic()`. Fail-closed: unset/missing values are treated as not public.
+1. **Static fallback**: `lib/garments.ts` → `getAllGarments()` returns static `garments.json` when `CA_BASE_URL` is not set, or while no catalog has been built yet.
+2. **Catalog snapshot**: `data/ca-garments-cache.json` (gitignored, machine-local) holds every garment the site shows. `npm run build-catalog` writes it (`scripts/build-catalog.ts`, reads `.env.local`; `-- --dry-run` reports counts only); so does `POST /api/admin/sync`. Both go through `buildCatalog()` in `lib/catalog.ts`, which makes one CA request per record plus one per public record for photos, so it takes minutes with the full collection (~2,600 records) and never runs inside a page request.
+3. **Hydration**: `hydrateGarmentsFromCA()` (called from `app/layout.tsx` and several pages) only loads the snapshot into memory. With no snapshot it starts a background build and returns at once; pages show the static data until the build finishes and saves. A failed build backs off for 5 minutes.
+4. **Display rule** (archive decision, 2026-12-12): a garment appears only when it is public (`public_display` = yes, see below) **and** has a photo or a 3D model (`hasMedia()` in `lib/catalog.ts`). The rule is applied when building and again when loading a snapshot.
+5. **Safety checks on build**: a catalog is not saved if it is empty or if any field looks like an email address (`findEmailLikeValues()`), so a bad run keeps the last good snapshot. Donor names live in CA entities, which the catalog never requests.
+6. **Photo order**: `orderRepresentations()` sorts a record's photos primary first, then by CA rank, then by id. CA returns them keyed by id, which is upload order.
+7. **Public-display filter**: only CA objects with `public_display` set truthy (Web Display Settings container) are synced — see `CollectiveAccessClient.isPublic()`. Fail-closed: unset/missing values are treated as not public.
+
+### Deep zoom
+
+- The garment gallery (`ImageGallery`) shows each photo in `DeepZoomViewer` (OpenSeadragon 6, loaded only when the gallery opens; canvas drawer, so photos from another host need no CORS).
+- With `CA_ZOOM_URL_TEMPLATE` set (e.g. `https://media.example.org/zoom/{representation_id}.dzi`), each photo gets a Deep Zoom descriptor URL in `Garment.zoomImages` (aligned with `images`; `null` where none). The viewer fetches only the tiles on screen. A missing descriptor falls back to opening the full photo (`images[i]`, CA's original), which also works but downloads the whole file.
+- `proxy.ts` adds the template's origin to the CSP `connect-src` (`lib/zoomOrigin.ts`), since OpenSeadragon reads the `.dzi` with XHR; that host must send `Access-Control-Allow-Origin` on the `.dzi`. Tiles are plain images (`img-src`).
+- Tiles are not made yet: the plan is `vips dzsave` (layout `dz`, tile size 510, overlap 1, JPEG) per representation on the CA host, as in the DR.2023.17 zoom test.
 
 ### CollectiveAccess Authentication Flow
 
@@ -179,7 +189,7 @@ interface Garment {
 
 ### `/garments/[slug]` — Garment Detail
 - Magazine-style hero section (editorial typography)
-- Image gallery: full-screen, zoom up to 500%, pan, swipe, pinch-to-zoom, keyboard nav
+- Image gallery: full-screen deep zoom (OpenSeadragon; wheel, drag, pinch, double-tap, + / -) to the camera's full resolution, arrows/thumbnails/keyboard to move between photos
 - Share button: native Web Share API (mobile) or clipboard copy (desktop)
 - Related garments (similarity algorithm: era 30%, type 25%, color 20%, material 15%, decade 10%)
 
@@ -224,6 +234,7 @@ interface Garment {
 | `CA_USERNAME` | Server | CA login username |
 | `CA_PASSWORD` | Server | CA login password |
 | `CA_API_KEY` | Server | CA API key |
+| `CA_ZOOM_URL_TEMPLATE` | Server | Deep-zoom descriptor URL per photo, with `{representation_id}`; unset = no tiles, the viewer opens the full photo |
 | `CA_SKIP_PUBLIC_DISPLAY_FILTER` | Server | Debug-only escape hatch (`"true"`) to bypass the `public_display` filter while verifying the CA bundle name — never set in production |
 | `ADMIN_PASSWORD` | Server | Admin dashboard password. **Required in production** — the app refuses to start without it rather than falling back to the dev default |
 | `NEXT_PUBLIC_CA_BASE_URL` | Client | Public CA base URL (non-secret only) |
@@ -260,7 +271,7 @@ interface Garment {
 
 | Issue | Location | Notes |
 |-------|----------|-------|
-| Hydration fetches metadata only | `lib/garments.ts` | Prevents hydration hangs. Missing photos are then fetched in the background (`fillMissingImagesInBackground`) and saved to the disk cache. Garments with no photos in CA are re-checked once per server start |
+| Catalog build is one request per record | `lib/catalog.ts`, `lib/collectiveAccess.ts` | CA's `/find` ignored `bundles` on the old install, so every record is read with `/item`, plus a second `/item` for photos. Fine offline (minutes); check whether the new Providence honours `/find` bundles, and whether one `/item` can return both, before relying on admin sync for the full collection |
 | `public_display` bundle name unverified against a live CA install | `lib/collectiveAccess.ts` (`isPublic()`) | Guessed as `ca_objects.web_display_settings` by naming-convention analogy to `ca_objects.web_narrative` — confirm against the real profile; a startup warning fires if the filter hides every synced object |
 | Login rate limiter is in-memory | `lib/adminAuth.ts` | Resets on process restart — fine for the current single-process deployment, revisit if this ever runs multi-instance |
 
@@ -274,6 +285,7 @@ npm run build
 npm run start
 npm run lint
 npm run optimize-models   # meshopt-compress new GLBs in public/models (textures untouched)
+npm run build-catalog     # write data/ca-garments-cache.json from CA (needs CA_* env)
 ```
 
 ---

@@ -362,6 +362,7 @@ export default function GarmentDetailClient({ garment, relatedGarments }: Garmen
       {galleryOpen && garment.images && garment.images.length > 0 && (
         <ImageGallery
           images={garment.images}
+          zoomImages={garment.zoomImages}
           title={editorialTitle}
           startIndex={galleryIndex}
           onClose={() => setGalleryOpen(false)}

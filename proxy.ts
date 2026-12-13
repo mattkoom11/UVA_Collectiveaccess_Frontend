@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { zoomOrigin } from '@/lib/zoomOrigin';
 
 export function proxy(request: NextRequest) {
   // Generate a fresh cryptographic nonce for every request.
@@ -34,7 +35,9 @@ export function proxy(request: NextRequest) {
     // textures by creating a blob: URL and fetching it — img-src already
     // allowed that for <img> tags, but connect-src (fetch/XHR) needs its
     // own blob: entry, or every embedded-texture 3D model fails to load.
-    "connect-src 'self' blob:",
+    // The deep-zoom tile host (CA_ZOOM_URL_TEMPLATE), when set: OpenSeadragon
+    // fetches each photo's .dzi descriptor from it (see lib/zoomOrigin.ts).
+    ["connect-src 'self' blob:", zoomOrigin()].filter(Boolean).join(' '),
     // Three.js spawns Web Workers from blob: URLs.
     "worker-src blob:",
     // No plugin content (Flash, etc.).
