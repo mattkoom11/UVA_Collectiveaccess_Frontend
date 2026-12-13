@@ -189,6 +189,9 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [photo, setPhoto] = useState<Garment | null>(null);
   const [ready, setReady] = useState(false);
+  // The browser dropped the 3D view (a GPU reset, or too little graphics
+  // memory). The canvas then shows only the page's background, so say so.
+  const [contextLost, setContextLost] = useState(false);
   // Every runway preview that has loaded, or failed to.
   const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set());
   const [hallReady, setHallReady] = useState(false);
@@ -342,6 +345,7 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
         style={{ touchAction: "none" }}
         onCreated={({ gl }) => {
           gl.toneMappingExposure = 1.05;
+          gl.domElement.addEventListener("webglcontextlost", () => setContextLost(true));
           setReady(true);
         }}
       >
@@ -587,6 +591,30 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
           </div>
         ))}
       </nav>
+      {contextLost && (
+        <div
+          role="alert"
+          className="absolute inset-0 z-30 bg-archive-bg flex flex-col items-center justify-center gap-5 px-6 text-center"
+        >
+          <p className="eyebrow">The 3D gallery stopped</p>
+          <p className="text-sm text-archive-muted font-light leading-[1.7] max-w-md">
+            Your browser&apos;s graphics reset while drawing the hall. Reloading usually brings it back; if it
+            doesn&apos;t, restart the browser, or browse the collection instead.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-8">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="text-xs uppercase tracking-[0.16em] text-archive-fg border-b border-archive-signal pb-1"
+            >
+              Reload the galleries
+            </button>
+            <Link href="/collection" className="text-xs uppercase tracking-[0.16em] text-archive-muted hover:text-archive-fg pb-1">
+              Browse the collection →
+            </Link>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

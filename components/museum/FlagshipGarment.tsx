@@ -1,15 +1,21 @@
 "use client";
 
-import { Suspense, useEffect, useMemo } from "react";
-import type { ThreeEvent } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
-import { Box3 } from "three";
+import { Box3, type Group, Vector3 } from "three";
 import ErrorBoundary from "@/components/garments/ErrorBoundary";
 import { FLAGSHIP_HEIGHT, fitToHeight, type FlagshipSlot } from "@/lib/hallLayout";
 import { getDetailModelUrl, getPreviewModelUrl } from "@/lib/museum";
+import { takeFirstReveal } from "./revealBudget";
 
 // Clicks that moved more than this many pixels were drags (looking around).
 const CLICK_TOLERANCE_PX = 6;
+// The hall's fog is opaque from 75 m (MuseumHall), so a model farther away is
+// skipped: not drawn, and its texture not uploaded until the visitor nears it.
+const DRAW_DISTANCE = 76;
+const HIDE_DISTANCE = 80;
+const CHECK_EVERY_FRAMES = 15;
 
 export function FittedModel({ url, onSettled }: { url: string; onSettled?: () => void }) {
   const { scene } = useGLTF(url);
@@ -17,7 +23,32 @@ export function FittedModel({ url, onSettled }: { url: string; onSettled?: () =>
   const { scale, offset } = useMemo(() => fitToHeight(new Box3().setFromObject(model), FLAGSHIP_HEIGHT), [model]);
   // Mounting means Suspense let go: the file is downloaded and parsed.
   useEffect(() => onSettled?.(), [onSettled]);
-  return <primitive object={model} scale={scale} position={offset} />;
+
+  // Starts hidden; appears once near enough and the frame's reveal budget
+  // allows (revealBudget.ts), so cold loads don't upload every texture at once.
+  const holder = useRef<Group>(null);
+  const shownOnce = useRef(false);
+  const frame = useRef(0);
+  const worldPos = useRef(new Vector3());
+  useFrame(({ camera, gl }) => {
+    const g = holder.current;
+    if (!g) return;
+    const visible = g.visible;
+    if (visible && ++frame.current % CHECK_EVERY_FRAMES !== 0) return;
+    g.getWorldPosition(worldPos.current);
+    const distance = worldPos.current.distanceTo(camera.position);
+    if (visible) {
+      if (distance > HIDE_DISTANCE) g.visible = false;
+    } else if (distance < DRAW_DISTANCE && (shownOnce.current || takeFirstReveal(gl.info.render.frame))) {
+      g.visible = true;
+      shownOnce.current = true;
+    }
+  });
+  return (
+    <group ref={holder} visible={false}>
+      <primitive object={model} scale={scale} position={offset} />
+    </group>
+  );
 }
 
 // A scan that failed to load is settled too: the hall shouldn't wait on it forever.
