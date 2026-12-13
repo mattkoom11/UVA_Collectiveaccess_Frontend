@@ -58,8 +58,59 @@ export function loadPublishedCatalog(): Garment[] | null {
   }
 }
 
+/** The 3D fields a scan contributes; everything else comes from CollectiveAccess. */
+const SCAN_FIELDS = [
+  "model3d_url", "modelUrl", "models", "model3d_rotationY", "thumbnailRotationY",
+  "featuredOnRunway", "orientationReviewed",
+] as const satisfies readonly (keyof Garment)[];
+
+const accessionKey = (a?: string) => a?.trim().toUpperCase() || undefined;
+const hasScan = (g: Garment) => Boolean(g.model3d_url || g.models?.length);
+
+/**
+ * CollectiveAccess does not hold the 3D scans; data/garments.json does. A scan
+ * whose accession number is in the catalog lends that garment its model and
+ * runway settings, and the CA record, photos and zoom tiles stay. Scans not in
+ * the catalog (private or missing in CA) stay as their own garments, as they
+ * were on the site before the catalog. A slug already taken is skipped.
+ */
+export function addScannedGarments(catalog: Garment[], scans: Garment[]): Garment[] {
+  const withModels = scans.filter(hasScan);
+  const byAccession = new Map<string, Garment>();
+  for (const s of withModels) {
+    const key = accessionKey(s.accessionNumber);
+    if (key) byAccession.set(key, s);
+  }
+  const used = new Set<Garment>();
+  const merged = catalog.map((g) => {
+    const key = accessionKey(g.accessionNumber);
+    const s = key ? byAccession.get(key) : undefined;
+    if (!s) return g;
+    used.add(s);
+    const extra: Partial<Garment> = {};
+    for (const field of SCAN_FIELDS) {
+      if (s[field] !== undefined) (extra as Record<string, unknown>)[field] = s[field];
+    }
+    return { ...g, ...extra };
+  });
+  const slugs = new Set(merged.map((g) => g.slug));
+  for (const s of withModels) {
+    if (used.has(s)) continue;
+    if (slugs.has(s.slug)) {
+      console.warn(`[catalog] 3D garment ${s.id} skipped: slug ${s.slug} is already in the catalog.`);
+      continue;
+    }
+    slugs.add(s.slug);
+    merged.push({ ...s, materials: normalizeMaterials(s.materials) });
+  }
+  return merged;
+}
+
 function getPublishedGarments(): Garment[] | null {
-  if (publishedCache === undefined) publishedCache = loadPublishedCatalog();
+  if (publishedCache === undefined) {
+    const catalog = loadPublishedCatalog();
+    publishedCache = catalog && addScannedGarments(catalog, garmentsData as Garment[]);
+  }
   return publishedCache;
 }
 

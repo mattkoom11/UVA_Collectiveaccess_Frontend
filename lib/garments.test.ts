@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterGarments, parsePublishedCatalog, publishedCatalogEnabled, searchGarments } from "./garments";
+import { addScannedGarments, filterGarments, parsePublishedCatalog, publishedCatalogEnabled, searchGarments } from "./garments";
 import type { Garment } from "@/types/garment";
 
 function makeGarment(overrides: Partial<Garment>): Garment {
@@ -151,5 +151,41 @@ describe("parsePublishedCatalog", () => {
     expect(publishedCatalogEnabled()).toBe(true);
     if (before === undefined) delete process.env.USE_PUBLISHED_CATALOG;
     else process.env.USE_PUBLISHED_CATALOG = before;
+  });
+});
+
+describe("addScannedGarments", () => {
+  const scan = (overrides: Partial<Garment>) =>
+    makeGarment({
+      model3d_url: "/models/x.glb",
+      models: [{ url: "/models/x.glb", role: "web_preview", format: "glb" }] as never,
+      model3d_rotationY: -175,
+      featuredOnRunway: true,
+      orientationReviewed: true,
+      ...overrides,
+    });
+
+  it("gives a catalog garment the 3D model of the scan with its accession number", () => {
+    const catalog = [makeGarment({ id: "235", slug: "dr-2023-28", accessionNumber: "DR.2023.28", label: "Dress",
+      images: ["https://ca.uvahcc.org/a.jpg"] as never, featuredOnRunway: false, orientationReviewed: false })];
+    const out = addScannedGarments(catalog, [scan({ id: "dr-2023-28", slug: "dr-2023-28", accessionNumber: " dr.2023.28 ", label: "DR.2023.28" })]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({
+      id: "235", label: "Dress", images: ["https://ca.uvahcc.org/a.jpg"],
+      model3d_url: "/models/x.glb", model3d_rotationY: -175, featuredOnRunway: true, orientationReviewed: true,
+    });
+    expect(out[0].models).toHaveLength(1);
+  });
+
+  it("keeps scans that are not in the catalog as their own garments", () => {
+    const out = addScannedGarments([makeGarment({ id: "1", slug: "a", accessionNumber: "A.1", images: ["x"] as never })],
+      [scan({ id: "s", slug: "s", accessionNumber: "B.2" }), scan({ id: "t", slug: "t", accessionNumber: undefined })]);
+    expect(out.map((g) => g.id)).toEqual(["1", "s", "t"]);
+  });
+
+  it("ignores static garments without a 3D model, and never adds a second garment with the same slug", () => {
+    const out = addScannedGarments([makeGarment({ id: "1", slug: "a", accessionNumber: "A.1", images: ["x"] as never })],
+      [makeGarment({ id: "p", slug: "p", accessionNumber: "C.3" }), scan({ id: "dup", slug: "a", accessionNumber: "D.4" })]);
+    expect(out.map((g) => g.id)).toEqual(["1"]);
   });
 });
