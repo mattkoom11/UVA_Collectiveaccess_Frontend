@@ -504,9 +504,14 @@ class CollectiveAccessClient {
     // That shape also carries a sortable form, "1885.0101.../1890.1231...": its
     // leading year stands in for `earliest` when deriving the era.
     const sortYear = String(dateRange?.date_range_sort_ ?? '').match(/^\d{3,4}(?=\.)/)?.[0];
-    const dateStr    = earliest && latest && String(earliest) !== String(latest)
+    // The archive's written date (date_display, e.g. "Late 19thc-early 20thc,
+    // 1880-1920") is what catalogers meant visitors to read; the range is the
+    // fallback.
+    const writtenDate = this.extractBundleValue(caObject, 'ca_objects.date_display')?.date_display;
+    const rangeStr   = earliest && latest && String(earliest) !== String(latest)
       ? `${earliest}–${latest}`
       : (earliest ?? latest ?? displayDate);
+    const dateStr    = typeof writtenDate === 'string' && writtenDate.trim() ? writtenDate.trim() : rangeStr;
 
     // Infer year from idno as era fallback when no date_range is present.
     // Handles both "DR.1965.001" (letter prefix) and "1965.001.1" (year-first) patterns.
@@ -576,7 +581,7 @@ class CollectiveAccessClient {
       slug:            webSlug || this.generateSlug(idno),
       label:           name,
       name,
-      decade:          this.extractDecade(earliest ?? idnoYear),
+      decade:          this.extractDecade(earliest ?? sortYear ?? idnoYear),
       date:            dateStr,
       era:             this.extractEra(earliest ?? sortYear ?? idnoYear),
       work_type:       typeStr,
@@ -750,7 +755,7 @@ const FIND_BUNDLES = 'ca_objects.preferred_labels,type_id,idno';
 // Full set of bundles fetched via /item for every garment.
 const DETAIL_BUNDLES =
   'ca_objects.preferred_labels,type_id,idno,' +
-  'ca_objects.date_range,ca_objects.condition,ca_objects.condition_report,ca_objects.storage_location,' +
+  'ca_objects.date_range,ca_objects.date_display,ca_objects.condition,ca_objects.condition_report,ca_objects.storage_location,' +
   'ca_objects.gender,ca_objects.age_group,' +
   'ca_objects.color_location,ca_objects.material_location,ca_objects.function,' +
   'ca_objects.description,ca_objects.web_narrative,ca_objects.provenance,' +

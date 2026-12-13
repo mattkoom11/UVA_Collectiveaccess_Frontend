@@ -185,6 +185,20 @@ describe("convertToGarment — live CA 2.0.12 response shapes", () => {
   it("reads colors from color_name", () => {
     expect(client.convertToGarment(live).colors).toEqual(["blue"]);
   });
+
+  it("takes the decade from the sortable range when no start date is given", () => {
+    expect(client.convertToGarment(live).decade).toBe("1880s");
+  });
+
+  // Verbatim shape from the UVA install (2026-12-13).
+  it("prefers the archive's written date over the range", () => {
+    const garment = client.convertToGarment({
+      ...live,
+      "ca_objects.date_display": { "20": { en_US: { date_display: "Late 19thc-early 20thc, 1880-1920" } } },
+    });
+    expect(garment.date).toBe("Late 19thc-early 20thc, 1880-1920");
+    expect(garment.era).toBe("pre-1920");
+  });
 });
 
 // Verbatim from the same CA 2.0.12 test install after `model_role` was added
