@@ -105,7 +105,7 @@ UVA_Collectiveaccess_Frontend/
 - The garment gallery (`ImageGallery`) shows each photo in `DeepZoomViewer` (OpenSeadragon 6, loaded only when the gallery opens; canvas drawer, so photos from another host need no CORS).
 - With `CA_ZOOM_URL_TEMPLATE` set (e.g. `https://media.example.org/zoom/{representation_id}.dzi`), each photo gets a Deep Zoom descriptor URL in `Garment.zoomImages` (aligned with `images`; `null` where none). The viewer fetches only the tiles on screen. A missing descriptor falls back to opening the full photo (`images[i]`, CA's original), which also works but downloads the whole file.
 - `proxy.ts` adds the template's origin to the CSP `connect-src` (`lib/zoomOrigin.ts`), since OpenSeadragon reads the `.dzi` with XHR; that host must send `Access-Control-Allow-Origin` on the `.dzi`. Tiles are plain images (`img-src`).
-- Tiles are not made yet: the plan is `vips dzsave` (layout `dz`, tile size 510, overlap 1, JPEG) per representation on the CA host, as in the DR.2023.17 zoom test.
+- Tiles exist for every public photo (2026-12-13): made on the CA host with `vips dzsave` (layout `dz`, tile size 510, overlap 1, JPEG quality 82) by the `ca-host` repo's `tiles/` job, stored on the NAS and served at `https://ca.uvahcc.org/zoom/{representation_id}.dzi`. `ca-host`'s `bin/publish-catalog` makes any missing ones before publishing.
 
 ### CollectiveAccess Authentication Flow
 
@@ -296,7 +296,7 @@ CA_PUBLIC_MEDIA_URL=https://ca.uvahcc.org npm run build-catalog -- --publish   #
 
 ## CollectiveAccess Integration Notes
 
-- Branch `demo/ca-integration` contains the active CA integration work.
+- The CA integration from the former `demo/ca-integration` branch is on `main`; that branch was deleted on 2026-12-13. Production no longer calls CA at all: it reads the published catalog (Data Flow 1a).
 - The CA client (`lib/collectiveAccess.ts`) was updated to use a **cookie + Basic Auth** token retrieval flow after the original API key approach failed.
 - `hydrateGarmentsFromCA()` now skips image fetching during hydration (added logging for debugging).
 - The collection page data flow was fixed to correctly source from the CA cache when available.

@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UVA Historic Clothing Collection: website
 
-## Getting Started
+The public website for the University of Virginia's Historic Fashion Archive,
+live at [uvahcc.org](https://www.uvahcc.org). Visitors walk a 3D museum hall
+with scanned garments on a runway, browse about 1,300 catalogued garments,
+and zoom into their photographs at full resolution.
 
-First, run the development server:
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Three.js with
+React Three Fiber, OpenSeadragon. Hosted on Vercel.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+**Maintaining the Archive's system?** Start with the handover handbook in the
+Archive's private `ca-host` repository (`handbook/`); chapter 14 covers this
+site. [`CLAUDE.md`](CLAUDE.md) is the detailed reference for every component
+and setting.
+
+## Where the data comes from
+
+The site never calls the catalogue live. It reads files committed here:
+
+| File | What |
+|---|---|
+| `data/catalog.json` | Every public garment, built from CollectiveAccess inside the Archive's private network and published by `ca-host`'s `bin/publish-catalog` |
+| `data/garments.json` | The 3D-scanned garments, joined to the catalog by accession number |
+| `data/related.json`, `data/collection-weave.json` | Precomputed by the [`hfa-ml`](https://github.com/mattkoom11/hfa-ml) repository |
+
+Photos and zoom tiles load from `ca.uvahcc.org`. No donor details, storage
+locations or private records are ever in this repository: publishing refuses
+to write a catalog that contains them.
+
+## Running it
+
+Needs Node.js 24.
+
+```sh
+npm ci
+npm run dev                           # http://localhost:3000, demo data
+USE_PUBLISHED_CATALOG=1 npm run dev   # the real published catalog
+npm run lint && npm test              # what CI runs, plus a production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+If `.env.local` holds a CollectiveAccess login (publishing machines do), it
+takes priority over the published catalog. To see exactly what production
+shows, leave `CA_BASE_URL`, `CA_USERNAME` and `CA_PASSWORD` blank for the run.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Changing it
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Every push to `main` deploys to production. Work on a branch, check its
+Vercel preview, then merge. For changes to the 3D hall, test cold loads in a
+private window several times: the hall's performance rules (texture sizes,
+one model revealed per frame, distance loading) are explained in `CLAUDE.md`
+and the handbook, and each was learned from a crash.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Script | Does |
+|---|---|
+| `scripts/optimize-models.sh` | Compresses 3D models for the web |
+| `scripts/render-thumbnails.sh` | Renders collection-card images of scanned garments (needs Blender and `garment-capture-pipeline`) |
+| `npm run build-catalog` | Builds the catalog from CollectiveAccess (inside the private network only) |
