@@ -94,8 +94,8 @@ export interface PublishedCatalog {
 }
 
 // Keys that must never reach the public catalog, at any depth: where a garment
-// is kept (2026-12-13) and donor details.
-const FORBIDDEN_KEY = /storage|donor|email/i;
+// is kept, provenance (it often names donors; both 2026-12-13) and donor details.
+const FORBIDDEN_KEY = /storage|donor|email|provenance/i;
 
 function rewriteOrigin(value: unknown, from: string, to: string, depth = 0): unknown {
   if (depth > 8) return value;

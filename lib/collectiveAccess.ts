@@ -549,8 +549,6 @@ class CollectiveAccessClient {
       .at(-1);
     const condition       = reportSentence
       ?? (this.extractBundleValue(caObject, 'ca_objects.condition')?.condition as string | undefined);
-    const provenance      = this.extractTextBundle(caObject, 'ca_objects.provenance')
-                            ?? this.extractBundleValue(caObject, 'ca_objects.provenance')?.provenance as string | undefined;
 
     const gender = this.extractBundleValue(caObject, 'ca_objects.gender')?.gender as string | undefined;
     const age    = this.extractBundleValue(caObject, 'ca_objects.age_group')?.age_group as string | undefined;
@@ -617,7 +615,6 @@ class CollectiveAccessClient {
       accessionNumber: idno,
       collection:      'UVA Historic Clothing Collection',
       condition,
-      provenance,
       featuredOnRunway,
       runwayOrder,
       ...(model3d_rotationY !== undefined ? { model3d_rotationY } : {}),
@@ -758,15 +755,16 @@ export function isCAConfigured(): boolean {
 // starts honouring it, but the real metadata comes from per-object /item fetches.
 const FIND_BUNDLES = 'ca_objects.preferred_labels,type_id,idno';
 
-// Full set of bundles fetched via /item for every garment. Storage location is
-// left out on purpose (decided 2026-12-13): where a garment sits in the archive
-// must not reach the public catalog.
+// Full set of bundles fetched via /item for every garment. Storage location and
+// provenance are left out on purpose (decided 2026-12-13): where a garment sits
+// in the archive must not reach the public catalog, and provenance text often
+// names donors or previous owners, which no automatic check can recognise.
 export const DETAIL_BUNDLES =
   'ca_objects.preferred_labels,type_id,idno,access,' +
   'ca_objects.date_range,ca_objects.date_display,ca_objects.condition,ca_objects.condition_report,' +
   'ca_objects.gender,ca_objects.age_group,' +
   'ca_objects.color_location,ca_objects.material_location,ca_objects.function,' +
-  'ca_objects.description,ca_objects.web_narrative,ca_objects.provenance,' +
+  'ca_objects.description,ca_objects.web_narrative,' +
   'ca_objects.web_display_settings,ca_objects.object_3d_documentation';
 
 /**

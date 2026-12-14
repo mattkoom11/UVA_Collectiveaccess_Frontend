@@ -436,3 +436,19 @@ describe("storage location stays out of the public catalog", () => {
     expect(JSON.stringify(garment)).not.toMatch(/Box 12|storage/i);
   });
 });
+
+describe("provenance stays out of the public catalog", () => {
+  // Decided 2026-12-13: provenance text often names donors or previous owners,
+  // and the publishing check can't recognise a name.
+  it("is not requested from CA", () => {
+    expect(DETAIL_BUNDLES).not.toMatch(/provenance/i);
+  });
+
+  it("is dropped even if CA sends it", () => {
+    const garment = client.convertToGarment({
+      object_id: 9, idno: "DR.2024.2", type_id: 1,
+      "ca_objects.provenance": { "1": { en_US: { provenance: "Worn by Jane Doe's grandmother" } } },
+    });
+    expect(JSON.stringify(garment)).not.toMatch(/Jane Doe|provenance/i);
+  });
+});

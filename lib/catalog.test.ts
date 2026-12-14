@@ -98,7 +98,7 @@ describe("prepareForPublishing", () => {
     expect(problems).toEqual([expect.stringContaining("still links to ca-host.example.ts.net")]);
   });
 
-  it.each([["storageLocation", "Box 12"], ["donor", "Jane Doe"], ["donorEmail", "x"]])("refuses a %s field", (key, value) => {
+  it.each([["storageLocation", "Box 12"], ["donor", "Jane Doe"], ["donorEmail", "x"], ["provenance", "Jane Doe"]])("refuses a %s field", (key, value) => {
     const { problems } = prepareForPublishing([g({ [key]: value })], ca, pub);
     expect(problems).toEqual([`field not allowed in the public catalog: DR.1.${key}`]);
   });
