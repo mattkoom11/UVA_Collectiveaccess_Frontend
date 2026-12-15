@@ -19,6 +19,8 @@ interface Props {
   modelUrl?: string;
   garmentId?: string;
   garment?: Garment;
+  // Fill the parent instead of the detail page's fixed 600–900 px height, and drop the controls hint (used in /compare's table cells)
+  compact?: boolean;
 }
 
 // Loading placeholder
@@ -149,7 +151,7 @@ function toggleClass(on: boolean): string {
   }`;
 }
 
-export default function Garment3DViewer({ modelUrl, garmentId, garment }: Props) {
+export default function Garment3DViewer({ modelUrl, garmentId, garment, compact = false }: Props) {
   const [conservator, setConservator] = useState(false);
   const [surfaceOnly, setSurfaceOnlyMode] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
@@ -168,7 +170,7 @@ export default function Garment3DViewer({ modelUrl, garmentId, garment }: Props)
 
   return (
     <div
-      className={`w-full h-[600px] md:h-[800px] lg:h-[900px] overflow-hidden border border-archive-border shadow-2xl relative transition-colors duration-500 ${
+      className={`w-full ${compact ? "h-full" : "h-[600px] md:h-[800px] lg:h-[900px] border border-archive-border shadow-2xl"} overflow-hidden relative transition-colors duration-500 ${
         conservator ? "bg-neutral-950" : "bg-[#0b0b0c]"
       }`}
     >
@@ -234,12 +236,12 @@ export default function Garment3DViewer({ modelUrl, garmentId, garment }: Props)
       {modelUrl && conservator && <LightDial stateRef={lightState} />}
 
       {/* Controls hint */}
-      <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-sm border border-archive-border px-4 py-3 text-xs text-archive-muted-subtle space-y-1">
+      {!compact && <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-sm border border-archive-border px-4 py-3 text-xs text-archive-muted-subtle space-y-1">
         <p className="font-medium text-archive-fg mb-2">Controls</p>
         <p>🖱️ Rotate: Click & Drag</p>
         <p>🔍 Zoom: Scroll Wheel</p>
         <p>↔️ Pan: Right-click & Drag</p>
-      </div>
+      </div>}
 
       {!modelUrl && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
