@@ -5,5 +5,53 @@
     "to": [225, 218, 209],
     "photo": "CA representation 3713",
     "note": "White ground of the floral print; both samples are the median of the brightest 2% of pixels."
+  },
+  "dr-2023-756": {
+    "from": [227, 193, 143],
+    "to": [228, 228, 226],
+    "photo": "CA representation 3444 (front)",
+    "note": "Silver-white brocade ground; median of the brightest 10% (photo: inside the garment)"
+  },
+  "dr-2023-791": {
+    "from": [252, 215, 156],
+    "to": [205, 199, 190],
+    "photo": "CA representation 3525",
+    "note": "White crepe; median of the brightest 10% (photo: inside the garment)"
+  },
+  "dr-2025-443": {
+    "from": [236, 195, 132],
+    "to": [209, 182, 150],
+    "photo": "CA representation 3672",
+    "note": "Ivory silk: stays ivory; median of the brightest 10% (photo: inside the garment)"
+  },
+  "dr-2026-30": {
+    "from": [233, 199, 147],
+    "to": [224, 222, 218],
+    "photo": "CA representation 3747",
+    "note": "White ground of the print; median of the brightest 10% (photo: inside the garment)"
+  },
+  "ens-2023-14": {
+    "from": [238, 187, 108],
+    "to": [188, 150, 108],
+    "photo": "CA representation 3840",
+    "note": "Tan corduroy: stays tan; median of the brightest 10% (photo: inside the garment)"
+  },
+  "ens-2023-342": {
+    "from": [235, 197, 136],
+    "to": [174, 156, 130],
+    "photo": "CA representation 4071",
+    "note": "Cream stripes of the skirt; median of the brightest 10% (photo: inside the garment)"
+  },
+  "ens-2025-566": {
+    "from": [243, 209, 158],
+    "to": [211, 197, 184],
+    "photo": "CA representation 4426",
+    "note": "White cotton; median of the brightest 10% (photo: inside the garment)"
+  },
+  "rb-2025-528": {
+    "from": [232, 191, 128],
+    "to": [173, 160, 142],
+    "photo": "CA representation 5383",
+    "note": "Ivory silk: stays ivory. `to` is the median of a fabric-only crop: the silk's brightest spots are specular sheen, which reads near-neutral and overcorrected to grey-green"
   }
 }
