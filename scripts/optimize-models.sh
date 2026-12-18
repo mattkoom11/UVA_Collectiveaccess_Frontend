@@ -42,3 +42,7 @@ for file in "$@"; do
   mv "$tmp" "$file"
   echo "done  $file  $((before / 1024)) KB -> $(($(stat -c %s "$file") / 1024)) KB"
 done
+
+# A changed file needs a new URL, or browsers keep serving the old one
+# (lib/modelVersions.ts).
+npx tsx scripts/model-versions.ts

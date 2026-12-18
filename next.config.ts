@@ -47,14 +47,22 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
-  // 3D scans are multi-megabyte and rarely change, but their names aren't
-  // content-hashed, so no `immutable`: a day fresh, then a week of serving
-  // the cached copy while revalidating in the background.
+  // 3D scans are multi-megabyte and rarely change. The site asks for them
+  // with a content hash (`?v=`, lib/modelVersions.ts), and a changed file
+  // gets a new hash, so a versioned URL never changes: cache it for a year.
+  // A bare URL (a file missing from data/model-versions.json, or a link from
+  // outside) keeps the short cache: a day fresh, then a week of serving the
+  // cached copy while revalidating. Same key, so the later rule wins.
   async headers() {
     return [
       {
         source: "/models/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+      {
+        source: "/models/:path*",
+        has: [{ type: "query", key: "v" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

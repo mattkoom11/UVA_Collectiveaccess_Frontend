@@ -53,5 +53,83 @@
     "to": [173, 160, 142],
     "photo": "CA representation 5383",
     "note": "Ivory silk: stays ivory. `to` is the median of a fabric-only crop: the silk's brightest spots are specular sheen, which reads near-neutral and overcorrected to grey-green"
+  },
+  "dr-2023-107": {
+    "from": [120, 87, 50],
+    "to": [68, 44, 28],
+    "photo": "RAW DR.2023.107.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "dr-2023-17": {
+    "from": [204, 168, 108],
+    "to": [247, 211, 159],
+    "photo": "RAW DR.2023.17.ARW (scanning session photo), backdrop neutralised",
+    "note": "Ivory satin bodice, matched satin to satin: brightest 10% of the texture and of a satin-only crop. The garment-wide median was dominated by the black tulle and turned the satin grey"
+  },
+  "dr-2025-432": {
+    "from": [204, 150, 97],
+    "to": [208, 147, 113],
+    "photo": "RAW DR.2025.432.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "dr-2025-433": {
+    "from": [202, 167, 111],
+    "to": [177, 165, 133],
+    "photo": "RAW DR.2025.433.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "dr-2025-486": {
+    "from": [183, 142, 80],
+    "to": [174, 141, 98],
+    "photo": "RAW DR.2025.486.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "dr-2025-549": {
+    "from": [211, 166, 94],
+    "to": [202, 160, 107],
+    "photo": "RAW DR.2025.549.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "dr-2026-118": {
+    "from": [231, 187, 117],
+    "to": [179, 150, 105],
+    "photo": "RAW DR.2026.118.ARW (scanning session photo), backdrop neutralised",
+    "note": "Cream pleated silk: stays cream. Median of the 50th-95th brightness percentile, in a pleats-only crop (a looser crop caught backdrop and over-whitened it)"
+  },
+  "ens-2025-323": {
+    "from": [173, 146, 114],
+    "to": [111, 113, 109],
+    "photo": "RAW ens.2025.323.ARW (scanning session photo), camera white balance (backdrop box overlaps the hem)",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "ens-2025-510": {
+    "from": [198, 164, 111],
+    "to": [198, 168, 130],
+    "photo": "RAW ENS.2025.510.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "ens-2026-124": {
+    "from": [140, 110, 79],
+    "to": [162, 155, 143],
+    "photo": "RAW ens.2026.124.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "st-2023-787": {
+    "from": [222, 179, 109],
+    "to": [206, 172, 133],
+    "photo": "RAW st.2023.787.ARW (scanning session photo), camera white balance (mixed light: backdrop in cool shadow, suit under the warm key light)",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "testdress1": {
+    "from": [153, 146, 144],
+    "to": [125, 124, 126],
+    "photo": "RAW OTW.2023.780.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
+  },
+  "testdress4": {
+    "from": [198, 156, 85],
+    "to": [132, 105, 61],
+    "photo": "RAW BD.2026.125.ARW (scanning session photo), backdrop neutralised",
+    "note": "Median of the 50th-95th brightness percentile, in a garment crop of the photo and across the scan texture"
   }
 }

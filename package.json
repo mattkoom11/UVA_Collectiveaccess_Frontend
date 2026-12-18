@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "optimize-models": "scripts/optimize-models.sh",
     "build-catalog": "tsx scripts/build-catalog.ts",
-    "correct-model-color": "tsx scripts/correct-model-color.ts"
+    "correct-model-color": "tsx scripts/correct-model-color.ts",
+    "model-versions": "tsx scripts/model-versions.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

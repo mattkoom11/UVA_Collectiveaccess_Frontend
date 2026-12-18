@@ -29,6 +29,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { baseColorImages, parseGlb, replaceBufferView, writeGlb, type Glb } from "../lib/glb";
 import { applyLuts, buildLuts, computeGains, suggestWhite, type ColorCorrection } from "../lib/modelColor";
+import { writeModelVersions } from "./model-versions";
 
 const ROOT = path.resolve(__dirname, "..");
 const MODELS = path.join(ROOT, "public/models");
@@ -151,6 +152,8 @@ async function main() {
     if (!files.length) throw new Error(`no GLB for ${name} in public/models`);
     for (const file of files) await correctFile(file, correction, preview);
   }
+  // Corrected files need new URLs, or browsers keep the old colours.
+  if (!preview) writeModelVersions();
 }
 
 main().catch((error) => {

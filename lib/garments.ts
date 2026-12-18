@@ -2,6 +2,7 @@ import garmentsData from "@/data/garments.json";
 import { Garment, Era, GarmentType, getEraFromDecade, getGarmentTypeFromWorkType, normalizeMaterials } from "@/types/garment";
 import { isCAConfigured } from "@/lib/collectiveAccess";
 import { buildCatalog, hasMedia, type PublishedCatalog } from "@/lib/catalog";
+import { versionGarmentModels } from "@/lib/modelVersions";
 
 let caGarmentsCache: Garment[] | null = null;
 let buildInFlight: Promise<void> | null = null;
@@ -217,19 +218,35 @@ export function setCAGarmentsCache(garments: Garment[] | null): void {
   if (caGarmentsCache) saveDiskCache(caGarmentsCache);
 }
 
+// Normalized once: consumers always get materials as string[].
+let staticGarments: Garment[] | null = null;
+function getStaticGarments(): Garment[] {
+  staticGarments ??= (garmentsData as Garment[]).map((g) => ({ ...g, materials: normalizeMaterials(g.materials) }));
+  return staticGarments;
+}
+
+// Model URLs get their content version (lib/modelVersions.ts) on the way out,
+// whichever source the garments came from. Kept per source list, so a list is
+// only versioned once and every caller sees the same objects.
+const versionedLists = new WeakMap<Garment[], Garment[]>();
+function withModelVersions(garments: Garment[]): Garment[] {
+  let versioned = versionedLists.get(garments);
+  if (!versioned) {
+    versioned = garments.map((g) => versionGarmentModels(g));
+    versionedLists.set(garments, versioned);
+  }
+  return versioned;
+}
+
 export function getAllGarments(): Garment[] {
   if (isCAConfigured() && caGarmentsCache != null) {
-    return caGarmentsCache;
+    return withModelVersions(caGarmentsCache);
   }
   if (publishedCatalogEnabled()) {
     const published = getPublishedGarments();
-    if (published) return published;
+    if (published) return withModelVersions(published);
   }
-  // Normalize static JSON data on the way out so consumers always get string[]
-  return (garmentsData as Garment[]).map((g) => ({
-    ...g,
-    materials: normalizeMaterials(g.materials),
-  }));
+  return withModelVersions(getStaticGarments());
 }
 
 export function getGarmentBySlug(slug: string): Garment | undefined {
