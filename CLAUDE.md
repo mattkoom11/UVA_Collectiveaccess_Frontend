@@ -225,6 +225,8 @@ interface Garment {
 | `ArrivalShot` | The first-visit camera crane-down (`lib/arrivalShot.ts` path); disables `HallControls` while it runs |
 | `Garment3DViewer` | Single garment GLTF viewer |
 
+**Scan colour** (2026-12-18): scans came out with a warm cast, with white fabric reading beige (texture whites around RGB 240/200/150 against 225/218/209 in the CA photo). Two fixes: both canvases use `NeutralToneMapping` (`lib/renderSettings.ts`), not R3F's default ACES, which skews warm colours yellow; and `scripts/correct-model-color.ts` rewrites a scan's base-colour texture with a linear per-channel gain that maps a sampled scan white (`from`) to the same fabric in its CA photo (`to`), keeping brightness. Corrections live in `scripts/model-color.json`. Each corrected GLB records its correction in `asset.extras.colorCorrection` and is skipped on later runs (restore from git to redo). The texture is re-encoded at JPEG quality 90 (originals are ~80/75); geometry bytes are untouched (`lib/glb.ts` shifts the meshopt offsets). Corrected so far: dr-2026-27. The record page's default "photo" look is unlit and not tone-mapped, so there the texture fix is the whole fix.
+
 ---
 
 ## Environment Variables
@@ -289,6 +291,8 @@ npm run start
 npm run lint
 npm run optimize-models   # meshopt-compress new GLBs in public/models (textures untouched)
 npm run build-catalog     # write data/ca-garments-cache.json from CA (needs CA_* env)
+npm run correct-model-color -- --preview <name>   # white-balance a scan's texture: preview only
+npm run correct-model-color -- <name>             # apply (entries in scripts/model-color.json)
 CA_PUBLIC_MEDIA_URL=https://ca.uvahcc.org npm run build-catalog -- --publish   # write the committed data/catalog.json
 ```
 

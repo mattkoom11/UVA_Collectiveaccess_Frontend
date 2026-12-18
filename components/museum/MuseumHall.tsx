@@ -20,6 +20,7 @@ import {
   type HallLayout,
 } from "@/lib/hallLayout";
 import { SEGMENT_PALETTES } from "@/lib/hallLighting";
+import { SCAN_TONE_MAPPING } from "@/lib/renderSettings";
 import type { Garment } from "@/types/garment";
 import HallArchitecture from "./HallArchitecture";
 import LightPool from "./LightPool";
@@ -341,7 +342,7 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
         // Giving a rotation stops R3F aiming the camera at the origin.
         camera={{ fov: 62, near: 0.05, far: 140, position: layout.start.position, rotation: [0, layout.start.yaw, 0] }}
         dpr={quality.dpr}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        gl={{ antialias: true, powerPreference: "high-performance", toneMapping: SCAN_TONE_MAPPING }}
         style={{ touchAction: "none" }}
         onCreated={({ gl }) => {
           gl.toneMappingExposure = 1.05;

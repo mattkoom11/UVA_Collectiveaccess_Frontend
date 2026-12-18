@@ -1,0 +1,9 @@
+{
+  "_readme": "White-balance corrections for scan textures, applied by scripts/correct-model-color.ts. Per scan: `from` = a white the scan shows beige (8-bit sRGB, from the texture; `--suggest` gives a guess), `to` = the same fabric in the CA photo, `exposure` (optional, default 1) = brightness on top. Sample `to` from the photo of the actual garment: aged ivory should stay ivory.",
+  "dr-2026-27": {
+    "from": [242, 205, 153],
+    "to": [225, 218, 209],
+    "photo": "CA representation 3713",
+    "note": "White ground of the floral print; both samples are the median of the brightest 2% of pixels."
+  }
+}

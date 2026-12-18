@@ -14,6 +14,7 @@ import { ensureSmoothNormals } from "@/lib/meshNormals";
 import { applyLook, type GarmentLook, type MaterialStore, type PhotoCache } from "@/lib/surfaceMaterial";
 import { getSegmentKey } from "@/lib/museum";
 import RunwayStage from "@/components/museum/RunwayStage";
+import { SCAN_TONE_MAPPING } from "@/lib/renderSettings";
 
 interface Props {
   modelUrl?: string;
@@ -174,7 +175,7 @@ export default function Garment3DViewer({ modelUrl, garmentId, garment, compact 
         conservator ? "bg-neutral-950" : "bg-[#0b0b0c]"
       }`}
     >
-      <Canvas shadows>
+      <Canvas shadows gl={{ toneMapping: SCAN_TONE_MAPPING }}>
         <PerspectiveCamera makeDefault position={[0, 1, 5]} fov={50} />
         <OrbitControls
           enableZoom={true}
