@@ -14,6 +14,7 @@ import { ensureSmoothNormals } from "@/lib/meshNormals";
 import { applyLook, type GarmentLook, type MaterialStore, type PhotoCache } from "@/lib/surfaceMaterial";
 import { getSegmentKey } from "@/lib/museum";
 import RunwayStage from "@/components/museum/RunwayStage";
+import { releaseModel, retainModel } from "@/components/museum/modelRelease";
 import { SCAN_TONE_MAPPING } from "@/lib/renderSettings";
 
 interface Props {
@@ -60,6 +61,13 @@ function GarmentModel({
   // Load the 3D model using useGLTF from drei
   // This supports GLTF/GLB formats commonly used for photogrammetry
   const { scene } = useGLTF(modelUrl);
+  // Counted with the hall's detail files (modelRelease.ts): the hall then
+  // can't free a file this viewer is showing after a client-side navigation,
+  // and this viewer's file is freed a few seconds after it closes.
+  useEffect(() => {
+    retainModel(modelUrl);
+    return () => releaseModel(modelUrl, scene, (u) => useGLTF.clear(u));
+  }, [modelUrl, scene]);
 
   // Clone the scene to avoid mutating the original, and give the scan smooth
   // normals (the exports ship without any, which renders flat-shaded facets)

@@ -56,14 +56,16 @@ export function assignLights(current: (string | null)[], picked: string[]): (str
 export interface HallQuality {
   tier: "high" | "low";
   spotlights: number;
+  /** Flagships near the visitor that swap in their full-detail file (lib/detailBudget.ts). */
+  detailModels: number;
   dpr: [number, number];
   glossyRunway: boolean;
 }
 
-const HIGH_QUALITY: HallQuality = { tier: "high", spotlights: 4, dpr: [1, 1.75], glossyRunway: true };
-const LOW_QUALITY: HallQuality = { tier: "low", spotlights: 2, dpr: [1, 1.25], glossyRunway: false };
+const HIGH_QUALITY: HallQuality = { tier: "high", spotlights: 4, detailModels: 2, dpr: [1, 1.75], glossyRunway: true };
+const LOW_QUALITY: HallQuality = { tier: "low", spotlights: 2, detailModels: 0, dpr: [1, 1.25], glossyRunway: false };
 
-/** Phones and weak devices get fewer lights, a lower resolution and a matte runway. */
+/** Phones and weak devices get fewer lights, no proximity detail files, a lower resolution and a matte runway. */
 export function pickHallQuality(device: { coarsePointer: boolean; viewportWidth: number; cores?: number }): HallQuality {
   const weak = device.cores !== undefined && device.cores <= 4;
   return device.coarsePointer || device.viewportWidth < 768 || weak ? LOW_QUALITY : HIGH_QUALITY;

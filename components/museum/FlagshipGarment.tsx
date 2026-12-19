@@ -7,6 +7,7 @@ import { Box3, type Group, Vector3 } from "three";
 import ErrorBoundary from "@/components/garments/ErrorBoundary";
 import { FLAGSHIP_HEIGHT, fitToHeight, type FlagshipSlot } from "@/lib/hallLayout";
 import { getDetailModelUrl, getPreviewModelUrl } from "@/lib/museum";
+import { releaseModel, retainModel } from "./modelRelease";
 import { takeFirstReveal } from "./revealBudget";
 
 // Clicks that moved more than this many pixels were drags (looking around).
@@ -17,17 +18,35 @@ const DRAW_DISTANCE = 76;
 const HIDE_DISTANCE = 80;
 const CHECK_EVERY_FRAMES = 15;
 
-export function FittedModel({ url, onSettled }: { url: string; onSettled?: () => void }) {
+export function FittedModel({
+  url,
+  onSettled,
+  swapIn = false,
+}: {
+  url: string;
+  onSettled?: () => void;
+  /**
+   * A detail file replacing a runway copy already on screen: shown from its
+   * first frame, so the swap doesn't blink, and freed once no garment shows
+   * it (modelRelease.ts), so detail files don't pile up in graphics memory.
+   */
+  swapIn?: boolean;
+}) {
   const { scene } = useGLTF(url);
   const model = useMemo(() => scene.clone(true), [scene]);
   const { scale, offset } = useMemo(() => fitToHeight(new Box3().setFromObject(model), FLAGSHIP_HEIGHT), [model]);
   // Mounting means Suspense let go: the file is downloaded and parsed.
   useEffect(() => onSettled?.(), [onSettled]);
+  useEffect(() => {
+    if (!swapIn) return;
+    retainModel(url);
+    return () => releaseModel(url, scene, (u) => useGLTF.clear(u));
+  }, [swapIn, url, scene]);
 
   // Starts hidden; appears once near enough and the frame's reveal budget
   // allows (revealBudget.ts), so cold loads don't upload every texture at once.
   const holder = useRef<Group>(null);
-  const shownOnce = useRef(false);
+  const shownOnce = useRef(swapIn);
   const frame = useRef(0);
   const worldPos = useRef(new Vector3());
   useFrame(({ camera, gl }) => {
@@ -45,7 +64,7 @@ export function FittedModel({ url, onSettled }: { url: string; onSettled?: () =>
     }
   });
   return (
-    <group ref={holder} visible={false}>
+    <group ref={holder} visible={swapIn}>
       <primitive object={model} scale={scale} position={offset} />
     </group>
   );
@@ -70,11 +89,14 @@ function Placeholder() {
 export default function FlagshipGarment({
   slot,
   inspecting,
+  nearby = false,
   onSelect,
   onPreviewSettled,
 }: {
   slot: FlagshipSlot;
   inspecting: boolean;
+  /** Among the nearest flagships, so it shows its detail file while walking (useDetailBudget). */
+  nearby?: boolean;
   onSelect: (slot: FlagshipSlot) => void;
   /** Called once the runway preview has loaded, or has failed to. */
   onPreviewSettled?: () => void;
@@ -86,7 +108,7 @@ export default function FlagshipGarment({
   if (!previewUrl) return null;
 
   const preview = <FittedModel url={previewUrl} onSettled={onPreviewSettled} />;
-  const detail = inspecting && detailUrl && detailUrl !== previewUrl ? detailUrl : undefined;
+  const detail = (inspecting || nearby) && detailUrl && detailUrl !== previewUrl ? detailUrl : undefined;
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     if (e.delta > CLICK_TOLERANCE_PX) return;
@@ -110,7 +132,7 @@ export default function FlagshipGarment({
         <ErrorBoundary fallback={<FailedModel onSettled={onPreviewSettled} />}>
           <Suspense fallback={<Placeholder />}>
             {/* The preview stays on screen until the detail file has loaded. */}
-            {detail ? <Suspense fallback={preview}><FittedModel url={detail} /></Suspense> : preview}
+            {detail ? <Suspense fallback={preview}><FittedModel url={detail} swapIn /></Suspense> : preview}
           </Suspense>
         </ErrorBoundary>
       </group>
