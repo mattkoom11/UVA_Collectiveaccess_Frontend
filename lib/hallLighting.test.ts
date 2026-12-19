@@ -63,8 +63,8 @@ describe("assignLights", () => {
 describe("pickHallQuality", () => {
   const desktop = { coarsePointer: false, viewportWidth: 1280, cores: 8 };
 
-  it("gives a desktop the high tier: 4 spotlights, sharper DPR, glossy runway", () => {
-    expect(pickHallQuality(desktop)).toEqual({ tier: "high", spotlights: 4, dpr: [1, 1.75], glossyRunway: true });
+  it("gives a desktop the high tier: 4 spotlights, 2 detail models, sharper DPR, glossy runway", () => {
+    expect(pickHallQuality(desktop)).toEqual({ tier: "high", spotlights: 4, detailModels: 2, dpr: [1, 1.75], glossyRunway: true });
   });
 
   it("gives the low tier to touch devices, narrow viewports and few cores", () => {
@@ -78,10 +78,11 @@ describe("pickHallQuality", () => {
     expect(pickHallQuality({ ...desktop, cores: undefined }).tier).toBe("high");
   });
 
-  it("gives the low tier 2 spotlights, a lower DPR and a matte runway", () => {
+  it("gives the low tier 2 spotlights, no detail models, a lower DPR and a matte runway", () => {
     expect(pickHallQuality({ ...desktop, coarsePointer: true })).toEqual({
       tier: "low",
       spotlights: 2,
+      detailModels: 0,
       dpr: [1, 1.25],
       glossyRunway: false,
     });

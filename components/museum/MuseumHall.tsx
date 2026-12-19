@@ -26,6 +26,7 @@ import HallArchitecture from "./HallArchitecture";
 import LightPool from "./LightPool";
 import SpotlightPool from "./SpotlightPool";
 import { useHallQuality } from "./useHallQuality";
+import { useDetailBudget } from "./useDetailBudget";
 import HallControls from "./HallControls";
 import InspectControls, { type CameraPose } from "./InspectControls";
 import FlagshipGarment from "./FlagshipGarment";
@@ -170,6 +171,43 @@ function locationLabel(layout: HallLayout, index: number): { title: string; deta
   };
 }
 
+/**
+ * The runway's flagships. Lives inside the Canvas because picking which ones
+ * show their detail file reads the camera every frame (useDetailBudget).
+ */
+function Flagships({
+  slots,
+  detailModels,
+  detailEnabled,
+  inspectingId,
+  onSelect,
+  settleCallbacks,
+}: {
+  slots: FlagshipSlot[];
+  detailModels: number;
+  detailEnabled: boolean;
+  inspectingId: string | undefined;
+  onSelect: (slot: FlagshipSlot) => void;
+  settleCallbacks: Map<string, () => void>;
+}) {
+  const budgetSlots = useMemo(() => slots.map((slot) => ({ id: slot.garment.id, position: slot.position })), [slots]);
+  const nearby = useDetailBudget(budgetSlots, detailModels, detailEnabled);
+  return (
+    <>
+      {slots.map((slot) => (
+        <FlagshipGarment
+          key={slot.garment.id}
+          slot={slot}
+          inspecting={inspectingId === slot.garment.id}
+          nearby={nearby.has(slot.garment.id)}
+          onSelect={onSelect}
+          onPreviewSettled={settleCallbacks.get(slot.garment.id)}
+        />
+      ))}
+    </>
+  );
+}
+
 export default function MuseumHall({ garments, intro = false }: { garments: Garment[]; intro?: boolean }) {
   const layout = useMemo(() => buildHallLayout(buildMuseumLayout(garments)), [garments]);
   const segments = useMemo(() => hallSegments(layout), [layout]);
@@ -186,6 +224,7 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
       ),
     [segments],
   );
+  const flagshipSlots = useMemo(() => segments.flatMap((s) => s.flagshipSlots), [segments]);
   const [wingIndex, setWingIndex] = useState(LOBBY_INDEX);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [photo, setPhoto] = useState<Garment | null>(null);
@@ -368,17 +407,14 @@ export default function MuseumHall({ garments, intro = false }: { garments: Garm
           )),
         )}
 
-        {segments.map((s) =>
-          s.flagshipSlots.map((slot) => (
-            <FlagshipGarment
-              key={slot.garment.id}
-              slot={slot}
-              inspecting={inspecting?.garment.id === slot.garment.id}
-              onSelect={handleSelectFlagship}
-              onPreviewSettled={settleCallbacks.get(slot.garment.id)}
-            />
-          )),
-        )}
+        <Flagships
+          slots={flagshipSlots}
+          detailModels={quality.detailModels}
+          detailEnabled={hallReady}
+          inspectingId={inspecting?.garment.id}
+          onSelect={handleSelectFlagship}
+          settleCallbacks={settleCallbacks}
+        />
         {arches.map((arch) => (
           <DirectoryArch key={arch.key} arch={arch} onSelect={handleSelectArch} />
         ))}
